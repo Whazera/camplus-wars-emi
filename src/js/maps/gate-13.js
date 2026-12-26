@@ -132,7 +132,7 @@ function dressAirport(root) {
   const out = new THREE.Mesh(forge(parts), propMat); out.castShadow = true; out.frustumCulled = false; root.add(out);
   const smalls = []; for (const [x, z, r, s] of [[18, 101, .15, .8], [106, 102, 2.95, .8]]) { const m = put(plane, 0, 0, 0); m.scale.setScalar(s); m.rotation.y = r; const v = new THREE.Vector3(-60 * s, 0, -70 * s).applyAxisAngle(new THREE.Vector3(0, 1, 0), r); m.position.set(x + v.x, -.03, z + v.z); smalls.push(m); }
   // now and then one takes off
-  const jet = new THREE.Mesh(plane, propMat); jet.frustumCulled = false; jet.rotation.order = 'YZX'; root.add(jet); let jt = 6; const piv = new THREE.Vector3();
+  const jet = new THREE.Mesh(plane, propMat); jet.frustumCulled = false; jet.rotation.order = 'YZX'; jet.userData.moves = true; root.add(jet); let jt = 6; const piv = new THREE.Vector3();
   ANIM.push(() => { if (curMap !== 2) return; jt = (jt + 1 / 60) % 46; const u = jt / 17; jet.visible = u < 1; if (u >= 1) return; const x = 210 - 330 * u * u * .9 - 50 * u, lift = Math.max(0, u - .42), y = lift * lift * 190, rz = -Math.min(.24, lift * 1.1); jet.rotation.set(0, 0, rz); piv.set(-64, 0, -70).applyAxisAngle(_airZ, rz); jet.position.set(x + piv.x, y + piv.y, 134 + piv.z); });
   // signs and the departures board
   const cnv = (w, h, draw) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; const go = () => { draw(cv.getContext('2d'), w, h); t.needsUpdate = true; }; go(); if (document.fonts && document.fonts.load) document.fonts.load('900 96px Anybody').then(go, () => {}); return t; };

@@ -266,8 +266,10 @@ function worldOut() {
   return [NET.ep, state.wave, state.toSpawn, Math.round(Math.max(0, state.nextWaveT) * 10), state.score, state.kills, Math.round(Math.max(0, NET.lostT) * 10),
     enemies.filter(e => !e.dying).slice(0, 30).map(e => [e.id, e.type === 'rusher' ? 1 : 0, Math.round(e.pos.x * 10), Math.round(e.pos.z * 10), Math.round(e.y * 10), Math.round(e.g.rotation.y * 10), Math.round(e.hp), (e.frozen > 0 ? 1 : 0) | (e.zap > 0 ? 2 : 0)])];
 }
+let soloT = 0;
 function sendState() {
   flushHits(); const now = performance.now(); NET.evs = NET.evs.filter(e => now - e.t < 1200); if (!NET.room) return;
+  if (NET.room.alone && NET.room.alone() && !document.hidden && now - soloT < 250) return; soloT = now;   // nobody linked yet: keep a fresh state ready for whoever comes, without packing it thirty times a second
   const out = NET.evs.map(e => e.d);
   const f = (state.crouch > .5 ? 1 : 0) | (state.dead > 0 ? 2 : 0) | (state.running ? 0 : 4) | (state.safe > 0 ? 8 : 0) | (state.rotor > 0 ? 16 : 0) | (state.rushT > 0 ? 32 : 0) | (state.vapeT > 0 ? 64 : 0) | (state.deaf > 0 ? 128 : 0) | (covering() ? 256 : 0);
   const sees = [...NET.peers.values()].filter(p => !p.bot && p.heard && (!p.g || now - p.at < SEEN_MS)).slice(0, 40).map(p => tagOf(p.id)).sort();

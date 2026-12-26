@@ -12,11 +12,11 @@ function storeMap(id) { saved[id] = { grids: GRIDS.map(a => a.slice()), nav: [FS
 function setMap(id) {   // walls, routes, light and sky are kept per map and swapped in one go
   id = MAPS[id] ? id : 0; if (id === curMap && saved[id]) return;
   if (!saved[id]) {   // built the first time they are needed
-    curMap = id; RAILS = []; RCELL = new Array(N); [0, buildTownMap, buildAirportMap, buildYachtMap, buildVillaMap, buildSnowMap][id](); buildGraph(); makeTop(); lightMap = U.tGI.value = [0, townLight, airportLight, yachtLight, villaLight, snowLight][id](); buildMeshes(ROOTS[id]); [0, dressTown, dressAirport, dressYacht, dressVilla, dressSnow][id](ROOTS[id]); scene.environment = skyEnv(id); storeMap(id);
+    curMap = id; RAILS = []; RCELL = new Array(N); [0, buildTownMap, buildAirportMap, buildYachtMap, buildVillaMap, buildSnowMap][id](); buildGraph(); makeTop(); lightMap = U.tGI.value = [0, townLight, airportLight, yachtLight, villaLight, snowLight][id](); buildMeshes(ROOTS[id]); [0, dressTown, dressAirport, dressYacht, dressVilla, dressSnow][id](ROOTS[id]); freeze(ROOTS[id]); scene.environment = skyEnv(id); storeMap(id);
   }
   const S = saved[id], D = MAPS[id]; curMap = id;
   GRIDS.forEach((a, i) => a.set(S.grids[i])); [FS, FW, RS, RV] = S.nav; [RAILS, RCELL] = S.rails; SPAWN_NODES.length = 0; for (const n of S.spawns) SPAWN_NODES.push(n); Object.assign(SPAWN, D.spawn);
-  U.tTop.value = S.top; U.tGI.value = S.light; scene.environment = S.env; mmBase = S.mini; ROOTS.forEach((r, i) => { r.visible = i === id; }); NIGHT.forEach(o => { o.visible = id === 0; }); DAY.forEach(o => { o.visible = id === 1; });
+  U.tTop.value = S.top; U.tGI.value = S.light; scene.environment = S.env; mmBase = S.mini; ROOTS.forEach((r, i) => { r.visible = i === id; if (i === id) scene.add(r); else scene.remove(r); }); NIGHT.forEach(o => { o.visible = id === 0; }); DAY.forEach(o => { o.visible = id === 1; });
   skyMat.uniforms.uDay.value = id; U.uWet.value = D.wet; scene.fog.color.setHex(D.fog[0]); scene.fog.near = D.fog[1]; scene.fog.far = D.fog[2]; scene.background.setHex(D.fog[0]);
   hemi.color.setHex(D.hemi[0]); hemi.groundColor.setHex(D.hemi[1]); hemi.intensity = D.hemi[2]; sun.color.setHex(D.sun[0]); sun.intensity = D.sun[1]; SUN_DIR.set(...D.dir).normalize(); boomSky = 0;
   D.pl.forEach((L, i) => { const l = ROOMS[i]; l.position.set(L.x, L.y, L.z); l.color.setHex(D.plc(L.x)); l.intensity = L.i * D.plk; l.distance = L.d; });

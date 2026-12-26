@@ -19,6 +19,20 @@ const scene = new THREE.Scene();
 const HAZE = 0x0e3038;
 scene.background = new THREE.Color(HAZE);
 scene.fog = new THREE.Fog(HAZE, 16, 85);
+// Positions are worked out once per frame, and only for what can be seen: most of the scene is hidden spares (missiles,
+// smoke, guns) and buildings that never move. Something hidden is marked, so it catches up the moment it is shown.
+THREE.Object3D.prototype.updateMatrixWorld = function (force) {
+  if (this.matrixAutoUpdate) this.updateMatrix();
+  if (this.matrixWorldNeedsUpdate || force) {
+    if (this.parent === null) this.matrixWorld.copy(this.matrix); else this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix);
+    this.matrixWorldNeedsUpdate = false; force = true;
+  }
+  for (const c of this.children) if (c.visible) c.updateMatrixWorld(force); else if (force) c.matrixWorldNeedsUpdate = true;
+};
+// everything under root stays where it is now, except what is marked as moving
+function freeze(root) { root.traverse(o => { if (o.userData.moves) return; o.updateMatrix(); o.matrixAutoUpdate = false; }); }
+// send only the first n items of an instanced mesh to the graphics card, not the whole pool
+function sendItems(mesh, n) { mesh.count = n; if (!n) return; for (const a of [mesh.instanceMatrix, mesh.instanceColor]) if (a) { a.updateRange.count = n * a.itemSize; a.needsUpdate = true; } }
 const BASE_FOV = 75;
 const camera = new THREE.PerspectiveCamera(BASE_FOV, 1, 0.05, 130);
 camera.rotation.order = 'YXZ';

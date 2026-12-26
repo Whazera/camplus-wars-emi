@@ -32,7 +32,7 @@ const MAT_INFO = {
   [M.shingleB]:  { tex: 'shingle', tile: [4, 4], rough: 0.85, cast: true, bump: 0.05, color: 0x4a7f9c }
 };
 const matCaches = Array.from({ length: 6 }, () => ({})), ROOTS = matCaches.map(() => new THREE.Group()), NIGHT = [], DAY = [], ROOMS = []; let building = 0;
-scene.add(...ROOTS);
+scene.add(ROOTS[0]);
 // coloured light from lamps and signs (the ground light map) also washes over walls, props and drones
 const GL_GI = `uniform sampler2D tGI;
 vec3 bounce(vec3 w, vec3 n){ vec2 q=(w.xz+n.xz*.8)/${(W * CELL).toFixed(1)}; float up=(n.y>.5&&w.y>1.3)?.2:1.; return texture2D(tGI,vec2(q.x,1.-q.y)).rgb*(1.-smoothstep(.5,9.,w.y))*up; }
@@ -234,7 +234,6 @@ function buildMeshes(root) {
   const arms = new THREE.InstancedMesh(armGeo, postMat, lamps.length);
   const heads = new THREE.InstancedMesh(headGeo, postMat, lamps.length);
   const bulbs = new THREE.InstancedMesh(bulbGeo, bulbMat, lamps.length);
-  const glowMats = {}, glowFor = hex => glowMats[hex] || (glowMats[hex] = new THREE.SpriteMaterial({ map: puffTex, color: hex, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
   // visible shafts of light under every lamp
   const coneGeo = new THREE.CylinderGeometry(0.16, 2.1, 4.3, 14, 1, true);
   const cones = new THREE.InstancedMesh(coneGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: U.uT },
@@ -247,10 +246,14 @@ function buildMeshes(root) {
     posts.setMatrixAt(i, mtx); arms.setMatrixAt(i, mtx); heads.setMatrixAt(i, mtx); bulbs.setMatrixAt(i, mtx);
     bulbs.setColorAt(i, colr.copy(hot(l.c, 3.2)).addScalar(0.5));
     mtx.makeTranslation(l.gx, l.y + 2.25, l.gz); cones.setMatrixAt(i, mtx); colr.setHex(l.c).toArray(coneC, i * 3);
-    const gl = new THREE.Sprite(glowFor(l.c));
-    gl.position.set(l.gx, l.y + 4.35, l.gz); gl.scale.set(2.6, 2.6, 1);
-    ROOTS[0].add(gl);
   });
+  // the glow round every bulb: squares that always face the player, all in one draw
+  const glowG = new THREE.InstancedBufferGeometry(), sq = new THREE.PlaneGeometry(2.6, 2.6); glowG.index = sq.index; glowG.setAttribute('position', sq.attributes.position); glowG.setAttribute('uv', sq.attributes.uv); glowG.instanceCount = lamps.length;
+  glowG.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array(lamps.flatMap(l => [l.gx, l.y + 4.35, l.gz])), 3)); glowG.setAttribute('aC', new THREE.InstancedBufferAttribute(coneC, 3));
+  const glows = new THREE.Mesh(glowG, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { map: { value: puffTex } },
+    vertexShader: 'attribute vec3 at; attribute vec3 aC; varying vec3 vC; varying vec2 vU; void main(){ vC=aC; vU=uv; vec4 p=modelViewMatrix*vec4(at,1.); p.xy+=position.xy; gl_Position=projectionMatrix*p; }',
+    fragmentShader: 'uniform sampler2D map; varying vec3 vC; varying vec2 vU; void main(){ vec4 t=texture2D(map,vU); gl_FragColor=vec4(t.rgb*vC,t.a*.8); }' }));
+  glows.frustumCulled = false; ROOTS[0].add(glows);
   coneGeo.setAttribute('aC', new THREE.InstancedBufferAttribute(coneC, 3));
   for (const o of [posts, arms, heads, bulbs, cones]) o.frustumCulled = false;
   posts.castShadow = arms.castShadow = heads.castShadow = true;
@@ -278,13 +281,13 @@ function buildMeshes(root) {
 
   // signs: hollow tube lettering, redrawn once the display face has loaded
   const FACE = "900 96px Anybody, 'Arial Black', Impact, sans-serif";
+  const backs = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0x0a0d10, roughness: .3, metalness: .5 }), SIGNS.length); backs.count = 0; backs.frustumCulled = false; ROOTS[0].add(backs);
   const signs = SIGNS.map(s => {
     const c = document.createElement('canvas'); c.width = 1024; c.height = Math.max(64, Math.min(512, Math.round(1024 * s.h / s.w)));
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), new THREE.MeshBasicMaterial({ map: t, color: hot(0xffffff, 1.9), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     m.position.set(s.x, s.y, s.z); m.rotation.y = s.r; ROOTS[0].add(m);
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(s.w + .3, s.h + .3), new THREE.MeshStandardMaterial({ color: 0x0a0d10, roughness: .3, metalness: .5 }));
-    back.position.copy(m.position); back.rotation.y = s.r; back.translateZ(-.05); ROOTS[0].add(back);
+    mtx.compose(p.set(s.x - Math.sin(s.r) * .05, s.y, s.z - Math.cos(s.r) * .05), q.setFromAxisAngle(up, s.r), sc.set(s.w + .3, s.h + .3, 1)); backs.setMatrixAt(backs.count++, mtx);
     s.m = m;
     return () => {
       const g = c.getContext('2d'), w = c.width, h = c.height, col = '#' + s.c.toString(16).padStart(6, '0');
@@ -309,7 +312,7 @@ function buildMeshes(root) {
   const drawSigns = () => { signs.forEach(f => f()); drawTick(); };
   drawSigns();
   if (document.fonts && document.fonts.load) document.fonts.load('900 96px Anybody').then(drawSigns, () => {});
-  ANIM.push(t => { tickT.offset.x = (t * .02) % 1; SIGNS[4].m.material.opacity = CALM ? 1 : (Math.sin(t * 1.7) > -.92 ? 1 : .35); });
+  ANIM.push(t => { if (curMap) return; tickT.offset.x = (t * .02) % 1; SIGNS[4].m.material.opacity = CALM ? 1 : (Math.sin(t * 1.7) > -.92 ? 1 : .35); });
 
   // ceiling light panels indoors, and a few real lights in the big rooms
   const fx = [];
@@ -329,6 +332,6 @@ function buildMeshes(root) {
     vec4 r=uRefM*vec4(vW,1.); vec3 rf=min(texture2D(tRef,r.xy/r.w+n*.09).rgb,vec3(4.)); vec3 vd=normalize(cameraPosition-vW);
     float fr=.2+.8*pow(1.-max(vd.y,0.),3.); gl_FragColor=vec4(vec3(.01,.07,.08)+rf*fr+vec3(.1,1.3,1.05)*v*.8,.93); }` }));
   water.rotation.x = -Math.PI / 2; water.position.set(47 * CELL + CELL / 2, -2.3, 26 * CELL + 33 * CELL / 2);
-  ROOTS[0].add(water); NOMIRROR.push(water);
+  ROOTS[0].add(water); NOMIRROR.push(water); freeze(ROOTS[0]);
 }
 

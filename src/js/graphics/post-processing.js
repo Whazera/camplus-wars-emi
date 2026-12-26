@@ -76,9 +76,10 @@ const shocks = []; const _pj = new THREE.Vector3(), _pf = new THREE.Vector3();
 function shock(p, r) { if (shocks.length > 2) shocks.shift(); shocks.push({ p: p.clone(), r, t: 0 }); }
 function toScreen(p) { _pf.copy(p).sub(camera.position); const front = _pf.dot(camera.getWorldDirection(_pj)); _pj.copy(p).project(camera); _pj.x = _pj.x * .5 + .5; _pj.y = _pj.y * .5 + .5; _pj.z = front; return _pj; }
 function drawFrame(dt) {
+  scene.updateMatrixWorld(); scene.autoUpdate = false;
   renderMirror(); if (shadowTurn++ % 2 === 0) renderer.shadowMap.needsUpdate = true;   // shadows every other frame
-  if (!post.ok) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
-  renderer.setRenderTarget(post.rt); renderer.render(scene, camera);
+  if (!post.ok) { renderer.setRenderTarget(null); renderer.render(scene, camera); scene.autoUpdate = true; return; }
+  renderer.setRenderTarget(post.rt); renderer.render(scene, camera); scene.autoUpdate = true;
   const ac = renderer.autoClear; renderer.autoClear = false;
   let src = post.rt; const sw = post.rt.width, sh = post.rt.height;
   post.down.forEach((r, i) => { const u = post.mDown.uniforms; u.t.value = src.texture; u.px.value.set(1 / src.width, 1 / src.height); u.first.value = i ? 0 : 1; post.pass(post.mDown, r); src = r; });

@@ -129,7 +129,7 @@ function skyEnv(day) {
   const bm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying float v; varying vec3 n; varying vec3 p; void main(){ v=uv.y; n=normalMatrix*normal; vec4 q=modelViewMatrix*vec4(position,1.); p=q.xyz; gl_Position=projectionMatrix*q; }', fragmentShader: 'varying float v; varying vec3 n; varying vec3 p; void main(){ float a=pow(abs(dot(normalize(n),normalize(p))),2.)*pow(clamp(1.-v,0.,1.),1.5)*.3; gl_FragColor=vec4(vec3(.6,1.,.95)*a,1.); }' });
   const beamsS = [0.4, 2.4, 4.3].map((a, i) => { const m = new THREE.Mesh(bg, bm); m.position.set(Math.cos(a) * 80, 0, Math.sin(a) * 80); m.renderOrder = -1; m.frustumCulled = false; skyGroup.add(m); return m; });
   NIGHT.push(...beamsS);
-  ANIM.push(t => beamsS.forEach((m, i) => m.rotation.set(Math.sin(t * .21 + i * 2) * .45, 0, Math.cos(t * .17 + i * 3) * .45)));
+  ANIM.push(t => curMap || beamsS.forEach((m, i) => m.rotation.set(Math.sin(t * .21 + i * 2) * .45, 0, Math.cos(t * .17 + i * 3) * .45)));
 }
 scene.add(skyGroup);
 
@@ -152,6 +152,7 @@ scene.add(skyGroup);
   const at = (t, o) => o.set(60 + Math.sin(t) * 38 + Math.sin(t * 2.3) * 6, 16.5 + Math.sin(t * 2.7) * 3.4, 62 + Math.sin(t * .73 + 1.2) * 34);
   const a = new THREE.Vector3(), b = new THREE.Vector3(), o = new THREE.Object3D();
   ANIM.push(t => {
+    if (curMap) return;
     const h = t * .13 + 2.1;
     for (let i = 0; i <= SN; i++) {
       const u = h - i * .0125, wig = Math.sin(t * 2.2 - i * .28) * Math.min(1, i / 14) * .7;

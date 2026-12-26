@@ -50,19 +50,19 @@ function drawFx(dt) {
     _fq.setFromUnitVectors(_fz, _fd.copy(s.v).divideScalar(L)); _fm.compose(s.m.position, _fq, _fs.set(w, w, .04 + L * .035));
     sparkMesh.setMatrixAt(n, _fm); sparkMesh.setColorAt(n++, s.m.material.color);
   }
-  sparkMesh.count = n; if (n) { sparkMesh.instanceMatrix.needsUpdate = true; sparkMesh.instanceColor.needsUpdate = true; }
+  sendItems(sparkMesh, n);
   for (let i = beams.length - 1; i >= 0; i--) if ((beams[i].life -= dt) <= 0) beams.splice(i, 1);
   beams.forEach((b, i) => {
     _fd.copy(b.b).sub(b.a); const L = _fd.length() + 1e-4, k = b.life / b.t; _fq.setFromUnitVectors(_fz, _fd.divideScalar(L));
     _fm.compose(_fp.copy(b.a).lerp(b.b, .5), _fq, _fs.set(b.w * (.4 + k * .6), b.w * (.4 + k * .6), L)); beamMesh.setMatrixAt(i, _fm); beamMesh.setColorAt(i, _fc.copy(b.col).multiplyScalar(k * k));
   });
-  beamMesh.count = beams.length; if (beams.length) { beamMesh.instanceMatrix.needsUpdate = true; beamMesh.instanceColor.needsUpdate = true; }
+  sendItems(beamMesh, beams.length);
   n = 0;
   for (const d of decals) {
     if (d.t <= 0) continue; d.t -= dt * .8;
     _fq.setFromUnitVectors(_fz, d.n); _fm.compose(d.p, _fq, _fs.setScalar(d.size)); decMesh.setMatrixAt(n, _fm); const k = Math.max(0, d.t); decMesh.setColorAt(n++, _fc.copy(d.col).multiplyScalar(k * k));
   }
-  decMesh.count = n; if (n) { decMesh.instanceMatrix.needsUpdate = true; decMesh.instanceColor.needsUpdate = true; }
+  sendItems(decMesh, n);
   for (const r of rings) { if (r.t >= 1) continue; r.t = Math.min(1, r.t + dt / r.d); const s = r.r * (1 - Math.pow(1 - r.t, 3)); r.m.scale.set(s, 1, s); r.m.material.uniforms.k.value = r.t; if (r.t >= 1) r.m.visible = false; }
   for (const c of columns) { if (c.t >= 1) continue; c.t = Math.min(1, c.t + dt / .9); const w = .75 * (1 - c.t * .7); c.m.scale.set(w, 9, w); c.m.material.uniforms.k.value = c.t; if (c.t >= 1) c.m.visible = false; }
 }

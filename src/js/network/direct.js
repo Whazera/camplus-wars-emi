@@ -58,6 +58,7 @@ const DIRECT = (() => {
     }
     put(c, m) { try { const d = c.dataChannel; if (c.open && (!d || d.bufferedAmount < 60000)) c.send(m); } catch (e) {} }
     all(m) { for (const s of this.links.values()) for (const c of s) if (c.open) { this.put(c, m); break; } }
+    alone() { return ![...this.links.values()].some(s => [...s].some(c => c.open)); }
     live(id) { const o = this.others.get(id); return !!o && performance.now() - o.at < 6000; }
     drop(id) { const s = this.links.get(id); if (s) for (const c of [...s]) try { c.close(); } catch (e) {} this.links.delete(id); if (this.others.delete(id)) this.snap = null; this.onState(); }
     tend() {
