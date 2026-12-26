@@ -13,7 +13,7 @@ const saved = []; let curMap = 0;
 const GRIDS = [LO, RMP, R0, R1, S1B, S1T, S2B, S2T, MLO, M1, M2, ZONE, GMAT, T0, T1, T2, CAP, NH];
 function storeMap(id) { saved[id] = { grids: GRIDS.map(a => a.slice()), nav: [FS, FW, RS, RV], rails: [RAILS, RCELL], spawns: SPAWN_NODES.slice(), top: U.tTop.value, light: U.tGI.value, env: scene.environment, mini: drawBase(MAPS[id].view) }; }
 function setMap(id) {   // walls, routes, light and sky are kept per map and swapped in one go
-  id = MAPS[id] ? id : 0; if (id === curMap && saved[id]) return;
+  id = MAPS[id] ? id : 0; if (id === curMap && saved[id]) return ambience();
   if (!saved[id]) {   // built the first time they are needed
     curMap = id; RAILS = []; RCELL = new Array(N); [0, buildTownMap, buildAirportMap, buildYachtMap, buildVillaMap, buildSnowMap][id](); buildGraph(); makeTop(); lightMap = U.tGI.value = [0, townLight, airportLight, yachtLight, villaLight, snowLight][id](); buildMeshes(ROOTS[id]); [0, dressTown, dressAirport, dressYacht, dressVilla, dressSnow][id](ROOTS[id]); freeze(ROOTS[id]); scene.environment = skyEnv(id); storeMap(id);
   }
@@ -24,13 +24,18 @@ function setMap(id) {   // walls, routes, light and sky are kept per map and swa
   hemi.color.setHex(D.hemi[0]); hemi.groundColor.setHex(D.hemi[1]); hemi.intensity = D.hemi[2]; sun.color.setHex(D.sun[0]); sun.intensity = D.sun[1]; SUN_DIR.set(...D.dir).normalize(); boomSky = 0;
   D.pl.forEach((L, i) => { const l = ROOMS[i]; l.position.set(L.x, L.y, L.z); l.color.setHex(D.plc(L.x)); l.intensity = L.i * D.plk; l.distance = L.d; });
   if (state.flowT !== undefined) state.flowT = 0;
-  ambience();
+  ambience(); warmUp(scene);
 }
 // the bomb goes off, far away, when somebody wins a round here
 let boomSky = 0;
 function farBomb() { if (curMap !== 1) return; boomSky = 1; state.shake = 1; if (actx) { noise(600, 35, .9, 1.4, 'lowpass', .1, 1, .05); tone('sine', 58, 24, 1.9, .9, .1, .05); } }
 ANIM.push(() => { if (curMap !== 1 || (boomSky <= 0 && !U.uBoom.value)) return; boomSky = Math.max(0, boomSky - .012); U.uBoom.value = (CALM ? .3 : 1) * boomSky * boomSky; hemi.intensity = MAPS[1].hemi[2] * (1 + U.uBoom.value * 1.8); });
 
+// The picture from the button, large and out of focus, until the map itself is there; -1 takes it away
+let photoAt = -2;
+function showPhoto(i) {
+  if (i === photoAt) return; photoAt = i; const b = $('backdrop'), url = PICS['map' + i]; b.classList.toggle('off', i < 0); if (url && b.getAttribute('src') !== url) b.src = url;
+}
 function drawMaps() {
   const el = $('maps'); if (!el) return; const lock = NET.on && !NET.lead, now = NET.on ? curMap : hero.map;
   el.replaceChildren(...MAPS.map((D, i) => { const b = document.createElement('button'), s = document.createElement('strong'), t = document.createElement('span'); b.type = 'button'; b.className = 'map'; b.dataset.map = i; b.disabled = lock; b.setAttribute('aria-pressed', i === now); s.textContent = D.name; t.textContent = D.about; if (PICS['map' + i]) b.style.backgroundImage = `linear-gradient(90deg, rgba(3,20,25,.82), rgba(3,20,25,.12) 85%), url(${PICS['map' + i]})`; b.append(s, t); return b; }));
@@ -38,7 +43,8 @@ function drawMaps() {
 }
 function pickMap(i) {
   if (NET.on && !NET.lead) return; hero.map = i; try { localStorage.setItem('duskyard-map', String(i)); } catch (e) {}
-  if (i !== curMap) { setMap(i); if (NET.coop) { NET.ep++; freshLife(); respawn(); state.nextWaveT = 3; showBanner(MAPS[i].name, 'New game'); } else if (NET.dm) newRound(NET.round + 1); else { player.pos.x = cc(SPAWN.x); player.pos.z = cc(SPAWN.z); } NET.sendT = 0; }
-  if (!state.running) warmUp(scene); drawMaps(); const q = document.querySelector(`[data-map="${i}"]`); if (q) q.focus({ preventScroll: true });
+  if (!NET.on) ambience();   // in the menu the map follows by itself, see menuStill
+  else if (i !== curMap) { setMap(i); if (NET.coop) { NET.ep++; freshLife(); respawn(); state.nextWaveT = 3; showBanner(MAPS[i].name, 'New game'); } else newRound(NET.round + 1); NET.sendT = 0; }
+  drawMaps(); const q = document.querySelector(`[data-map="${i}"]`); if (q) q.focus({ preventScroll: true });
 }
 

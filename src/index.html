@@ -10,6 +10,7 @@
 <body>
 <div id="wrap">
   <canvas id="game"></canvas>
+  <img id="backdrop" alt="">
   <div class="hud" id="hud">
     <div id="scope"></div>
     <div id="vignette"></div>
@@ -114,5 +115,9 @@
   </div>
 </div>
 
+{{WHERE}}<script>
+  // the last map you chose, out of focus, on screen before the game itself has arrived
+  { let i = 0; try { i = localStorage.getItem('duskyard-map') || 0; } catch (e) {} document.getElementById('backdrop').src = PICS['map' + i] || PICS.map0; }
+</script>
 {{SCRIPTS}}</body>
 </html>

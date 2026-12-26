@@ -54,8 +54,8 @@ const fill = (text, values) => text.replace(/\{\{([A-Z]+)\}\}/g, (all, k) => k i
 export function singleFile(p, game = p.game) {
   const css = fill(p.css, { FONT: 'data:font/woff2;base64,' + p.font.toString('base64') });
   const pics = Object.fromEntries(Object.entries(p.pictures).map(([k, d]) => [k, 'data:image/webp;base64,' + d.toString('base64')]));
-  const scripts = [`window.PICS=${JSON.stringify(pics)}`, p.three, p.peer, game].map(js => `<script>${js}</script>\n`).join('');
-  return fill(p.html, { VERSION: p.version.version, STYLE: css, SCRIPTS: scripts });
+  const tag = js => `<script>${js}</script>\n`;
+  return fill(p.html, { VERSION: p.version.version, STYLE: css, WHERE: tag(`window.PICS=${JSON.stringify(pics)}`), SCRIPTS: [p.three, p.peer, game].map(tag).join('') });
 }
 
 // Separate files for a website. Every address carries a fingerprint of the file, so after an update players download again
@@ -68,12 +68,13 @@ export function siteFiles(p, game = p.game) {
 <link rel="stylesheet" href="${at('style.css', css)}">
 <link rel="prefetch" href="${peer}" as="script">`;
   const where = { PICS: Object.fromEntries(Object.entries(p.pictures).map(([k, d]) => [k, at(`pictures/${k}.webp`, d)])), PEER_SRC: peer };
-  const scripts = `<script>${Object.entries(where).map(([k, v]) => `window.${k}=${JSON.stringify(v)}`).join(';')}</script>
-<script src="${at('three.js', p.three)}"></script>
+  const there = `<script>${Object.entries(where).map(([k, v]) => `window.${k}=${JSON.stringify(v)}`).join(';')}</script>
+`;
+  const scripts = `<script src="${at('three.js', p.three)}"></script>
 <script src="${at('game.js', game)}"></script>
 `;
   return {
-    'index.html': fill(p.html.replace(/<style>[\s\S]*<\/style>/, () => head), { VERSION: p.version.version, SCRIPTS: scripts }),
+    'index.html': fill(p.html.replace(/<style>[\s\S]*<\/style>/, () => head), { VERSION: p.version.version, WHERE: there, SCRIPTS: scripts }),
     'style.css': css,
     'anybody.woff2': p.font,
     'three.js': p.three,
