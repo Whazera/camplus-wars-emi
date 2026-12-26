@@ -1,5 +1,5 @@
 // --- sky: a black sun over a burning horizon, storm clouds, a ringed planet opposite, aurora overhead
-const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { uT: U.uT, uFlash: U.uFlash, uDay: { value: 0 }, uBoom: U.uBoom },
+const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { tN: U.tN, uT: U.uT, uFlash: U.uFlash, uDay: { value: 0 }, uBoom: U.uBoom },
   vertexShader: 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position.z=gl_Position.w*.999999; }',
   fragmentShader: GL_NOISE + GL_HOR + `uniform float uT; uniform float uFlash; uniform float uDay; uniform float uBoom; varying vec3 vD;
   // golden hour in the desert, with a mushroom cloud that never comes down
@@ -76,9 +76,16 @@ const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: fals
     #include <encodings_fragment>
   }` });
 const skyGroup = new THREE.Group();
+// three.js packs the blurred sky in a format the graphics card cannot blend, so every pixel of every wall reads it twelve
+// times. Unpacked once here into plain half floats, three reads give the same colour.
+function smoothEnv(rt) {
+  if (!renderer.capabilities.isWebGL2) return rt.texture;
+  const t = bake(rt.width, rt.height, 'uniform sampler2D t; void main(){ vec4 c=texture2D(t,vU); gl_FragColor=vec4(c.rgb*exp2(c.a*255.-128.),1.); }', { t: { value: rt.texture } }, {});
+  t.mapping = THREE.CubeUVReflectionMapping; rt.dispose(); return t;
+}
 function skyEnv(day) {
   const es = new THREE.Scene(), g = new THREE.SphereGeometry(50, 32, 16), was = skyMat.uniforms.uDay.value; es.add(new THREE.Mesh(g, skyMat)); skyMat.uniforms.uDay.value = day;
-  const pm = new THREE.PMREMGenerator(renderer), t = pm.fromScene(es, 0.03, 0.1, 100).texture; pm.dispose(); g.dispose(); skyMat.uniforms.uDay.value = was; return t;
+  const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromScene(es, 0.03, 0.1, 100); pm.dispose(); g.dispose(); skyMat.uniforms.uDay.value = was; return smoothEnv(rt);
 }
 {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(110, 32, 16), skyMat);
@@ -122,7 +129,7 @@ function skyEnv(day) {
   const bm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying float v; varying vec3 n; varying vec3 p; void main(){ v=uv.y; n=normalMatrix*normal; vec4 q=modelViewMatrix*vec4(position,1.); p=q.xyz; gl_Position=projectionMatrix*q; }', fragmentShader: 'varying float v; varying vec3 n; varying vec3 p; void main(){ float a=pow(abs(dot(normalize(n),normalize(p))),2.)*pow(clamp(1.-v,0.,1.),1.5)*.3; gl_FragColor=vec4(vec3(.6,1.,.95)*a,1.); }' });
   const beamsS = [0.4, 2.4, 4.3].map((a, i) => { const m = new THREE.Mesh(bg, bm); m.position.set(Math.cos(a) * 80, 0, Math.sin(a) * 80); m.renderOrder = -1; m.frustumCulled = false; skyGroup.add(m); return m; });
   NIGHT.push(...beamsS);
-  ANIM.push(t => beamsS.forEach((m, i) => m.rotation.set(Math.sin(t * .21 + i * 2) * .45, 0, Math.cos(t * .17 + i * 3) * .45)));
+  ANIM.push(t => curMap || beamsS.forEach((m, i) => m.rotation.set(Math.sin(t * .21 + i * 2) * .45, 0, Math.cos(t * .17 + i * 3) * .45)));
 }
 scene.add(skyGroup);
 
@@ -145,6 +152,7 @@ scene.add(skyGroup);
   const at = (t, o) => o.set(60 + Math.sin(t) * 38 + Math.sin(t * 2.3) * 6, 16.5 + Math.sin(t * 2.7) * 3.4, 62 + Math.sin(t * .73 + 1.2) * 34);
   const a = new THREE.Vector3(), b = new THREE.Vector3(), o = new THREE.Object3D();
   ANIM.push(t => {
+    if (curMap) return;
     const h = t * .13 + 2.1;
     for (let i = 0; i <= SN; i++) {
       const u = h - i * .0125, wig = Math.sin(t * 2.2 - i * .28) * Math.min(1, i / 14) * .7;

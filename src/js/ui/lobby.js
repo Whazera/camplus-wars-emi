@@ -19,7 +19,7 @@ function killFeed(who, wp, victim) {   // each side: [name, colour, is it me]
 const MULTI = ['', '', 'Double kill', 'Triple kill', 'Four in a row', 'Unstoppable']; let multiN = 0, multiT = -99;
 function killPop(p) {
   multiN = gameT - multiT < 4.5 ? multiN + 1 : 1; multiT = gameT; const el = (t, x) => { const e = document.createElement(t); if (x) e.textContent = x; return e; }, d = el('div'), f = el('div'); d.className = 'kp'; f.className = 'face'; f.style.setProperty('--c', hexs(PCOL[p.col]));
-  for (let i = 0; i < 2; i++) { const s = el('span'); if (portraits[p.ch]) { const im = new Image(); im.alt = ''; im.src = portraits[p.ch]; s.append(im); } f.append(s); } f.append(el('i'));
+  for (let i = 0; i < 2; i++) { const s = el('span'); const im = picture('hero' + p.ch); if (im) s.append(im); f.append(s); } f.append(el('i'));
   if (multiN > 1) d.append(el('em', MULTI[Math.min(5, multiN)])); d.append(f, el('b', shortName(p))); $('killpop').replaceChildren(d); d.addEventListener('animationend', e => { if (e.target === d) d.remove(); });
 }
 const meSide = () => [myName(), NET.col, true], side = p => [shortName(p), p.col, false];
@@ -45,10 +45,18 @@ function drawLobby(force) {
   $('nick').placeholder = (NET.myBy && NET.names[NET.myBy]) || 'Your name';
 }
 $('people').addEventListener('click', e => { const id = e.target.dataset && e.target.dataset.mute; if (!id) return; if (NET.muted.has(id)) NET.muted.delete(id); else NET.muted.add(id); drawLobby(true); });
+// how much height the chat may take. Asking the page for sizes is slow, so only when something there has changed
+let chatKey = '';
+function fitChat() {
+  const a = $('killlog'), k = [a.childElementCount, $('team').childElementCount, chatUI.open, $('chatlog').classList.contains('faded'), innerWidth, innerHeight, $('chatlog').childElementCount, NET.on, state.running].join(); if (k === chatKey) return; chatKey = k;
+  const room = () => $('chat').getBoundingClientRect().bottom - (a.children.length ? a : $('team')).getBoundingClientRect().bottom - 12 - ($('chatbox').offsetHeight || 0); let h = room(); while (h < 26 && a.children.length > 2 && !$('chatlog').classList.contains('faded')) { a.lastChild.remove(); h = room(); } $('chatlog').style.maxHeight = Math.max(chatUI.open ? 70 : 24, h) + 'px';
+}
+let teamKey = '';
 function drawTeam() {
-  { const a = $('killlog'), room = () => $('chat').getBoundingClientRect().bottom - (a.children.length ? a : $('team')).getBoundingClientRect().bottom - 12 - ($('chatbox').offsetHeight || 0); let h = room(); while (h < 26 && a.children.length > 2 && !$('chatlog').classList.contains('faded')) { a.lastChild.remove(); h = room(); } $('chatlog').style.maxHeight = Math.max(chatUI.open ? 70 : 24, h) + 'px'; }
-  const el = $('team'); if (!NET.on) { if (el.firstChild) el.replaceChildren(); return; }
+  fitChat();
+  const el = $('team'); if (!NET.on) { if (el.firstChild) el.replaceChildren(); teamKey = ''; return; }
   const rows = [{ n: myName(), col: NET.col, hp: state.dead > 0 ? 0 : player.hp, k: NET.kills, me: 1 }, ...mates().map(p => ({ n: p.bot ? CHARS[p.ch].name : nameOf(p), col: p.col, hp: p.dead ? 0 : p.hp, k: p.k, ping: p.bot ? 0 : p.ping }))]; if (NET.dm) rows.sort((a, b) => b.k - a.k);
+  const key = rows.map(r => [r.n, r.col, Math.round(r.hp), r.k, Math.round(r.ping || 0)].join()).join('|'); if (key === teamKey) return; teamKey = key;
   el.replaceChildren(...rows.slice(0, 10).map(r => { const d = document.createElement('div'), b = document.createElement('b'), h = document.createElement('i'), f = document.createElement('u'), k = document.createElement('span'); b.textContent = r.n; b.style.color = hexs(PCOL[r.col]); f.style.width = Math.max(0, Math.min(100, r.hp)) + '%'; f.style.background = hexs(PCOL[r.col]); h.append(f); k.textContent = r.hp <= 0 ? 'down' : r.k; d.append(b, h, k); if (r.ping) { const m = document.createElement('small'); m.textContent = Math.round(r.ping) + ' ms'; m.className = r.ping < 90 ? 'fast' : r.ping < 180 ? 'ok' : 'slow'; d.append(m); } return d; }));
 }
 function setLabels() { keyLabels(); $('waveLbl').textContent = NET.dm ? 'Round' : 'Wave'; $('scoreLbl').textContent = NET.dm ? 'Deaths' : 'Score'; $('killLbl').textContent = NET.dm ? `Kills to ${DM_WIN}` : NET.coop ? 'Team kills' : 'Kills'; }

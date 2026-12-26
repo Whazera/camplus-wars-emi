@@ -4,7 +4,7 @@ const blobs = [], pools = [], blobMat = new THREE.MeshStandardMaterial({ color: 
 for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(.24, 1), blobMat); m.visible = false; m.castShadow = true; scene.add(m); blobs.push({ m, v: new THREE.Vector3(), alive: false }); }
 const poolGeo = new THREE.CircleGeometry(1, 40); poolGeo.rotateX(-Math.PI / 2);
 for (let i = 0; i < 12; i++) {
-  const m = new THREE.Mesh(poolGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, uniforms: { uT: U.uT, k: { value: 0 }, sd: { value: i * 3.7 } }, vertexShader: 'varying vec2 p; void main(){ p=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+  const m = new THREE.Mesh(poolGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, uniforms: { tN: U.tN, uT: U.uT, k: { value: 0 }, sd: { value: i * 3.7 } }, vertexShader: 'varying vec2 p; void main(){ p=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: GL_NOISE + 'uniform float uT; uniform float k; uniform float sd; varying vec2 p; void main(){ float r=length(p), a=atan(p.y,p.x); float e=.74+.24*vn(vec2(cos(a),sin(a))*2.2+sd); float s=smoothstep(e,e-.06,r); float b=vn(p*7.+sd+vec2(0.,uT*.25)), h=smoothstep(.62,.8,vn(p*4.-uT*.2+sd)); vec3 c=mix(vec3(.86,.5,.06),vec3(1.05,.78,.18),b)+h*.3; c*=.72+.28*smoothstep(e,e-.25,r); gl_FragColor=vec4(c,s*k*.96); }' }));
   m.visible = false; scene.add(m); pools.push({ m, x: 0, y: 0, z: 0, t: 0, r: 4 });
 }

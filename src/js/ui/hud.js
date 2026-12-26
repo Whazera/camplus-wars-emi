@@ -1,5 +1,8 @@
 // ================= UI =================
 const $ = id => document.getElementById(id);
+// heroes, guns and maps are photographed beforehand by "npm run pictures"; the page says where each picture is
+const PICS = window.PICS || {};
+function picture(name, later) { if (!PICS[name]) return null; const m = new Image(); m.alt = ''; if (later) m.loading = 'lazy'; m.decoding = 'sync'; m.src = PICS[name]; return m; }
 const ui = { run: $('runTag'), hp: $('hpNum'), hpfill: $('hpfill'), ammo: $('ammoNum'), mag: $('magNum'), reload: $('reloadTxt'), wname: $('wname'), slots: $('slots'), next: $('nextTxt'), wave: $('waveNum'), score: $('scoreNum'), kills: $('killNum'), fps: $('fps'), vig: $('vignette'), hit: $('hitmark'), banner: $('banner'), overlay: $('overlay'), card: $('card'), scope: $('scope'), cross: $('cross'), gren: $('grenNum'), smoke: $('smokeNum'), gGren: $('gGren'), gSmoke: $('gSmoke'), med: $('medNum'), gMed: $('gMed') };
 let slotKey = '';
 function drawSlots() {
@@ -8,6 +11,9 @@ function drawSlots() {
 }
 let hitT = 0, bannerT = 0;
 function showBanner(txt, sub) { if (/^Wave \d/.test(txt)) sfx('wave'); else if (txt === 'Wave cleared') sfx('clear'); ui.banner.innerHTML = txt + (sub ? `<small>${sub}</small>` : ''); ui.banner.style.opacity = 1; bannerT = 1.8; }
+// writes to the page only when the value is new: even an equal one can make a browser lay the page out again
+function setCss(el, k, v) { const c = el.cssNow || (el.cssNow = {}); if (c[k] !== v) { c[k] = v; el.style[k] = v; } }
+let hudGun = -1;
 function updateHUD() {
   const wp = GUNS[state.cur];
   ui.hp.textContent = Math.max(0, Math.ceil(player.hp));
@@ -15,8 +21,7 @@ function updateHUD() {
   ui.hpfill.classList.toggle('low', player.hp <= 30);
   ui.ammo.textContent = wp.melee ? '' : freeAmmo() ? '∞' : state.ammo[state.cur];
   ui.mag.textContent = wp.melee ? '' : ' / ' + wp.mag;
-  ui.wname.textContent = wp.name; drawAmmo(state.ammo[state.cur], wp.mag, GUNGLOW[state.cur]); document.documentElement.style.setProperty('--gun', '#' + GUNGLOW[state.cur].toString(16).padStart(6, '0'));
-  if (ui.hp.dataset.v !== ui.hp.textContent) { ui.hp.dataset.v = ui.hp.textContent; }
+  ui.wname.textContent = wp.name; drawAmmo(state.ammo[state.cur], wp.mag, GUNGLOW[state.cur]); if (hudGun !== state.cur) { hudGun = state.cur; document.documentElement.style.setProperty('--gun', '#' + GUNGLOW[state.cur].toString(16).padStart(6, '0')); }
   ui.reload.textContent = state.reloading > 0 ? 'Reloading' : (state.ammo[state.cur] === 0 ? 'Press R' : '');
   drawSlots();
   const nx = LADDER[state.unlocked + 1], left = nx !== undefined ? GUNS[nx].unlock - state.kills : 0, other = state.arms.filter(g => g !== state.cur);

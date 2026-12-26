@@ -127,12 +127,12 @@ function update(dt) {
   else if (state.crouch > .5) tag = 'Crouching';
   else if (player.hp < 40 && state.med > 0) tag = pad.mode === 'pad' ? 'Press △ to heal' : 'Press E to heal';
   if (tag && ui.run.textContent !== tag) ui.run.textContent = tag;
-  ui.run.style.opacity = tag ? 1 : 0;
+  setCss(ui.run, 'opacity', tag ? 1 : 0);
   if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
-  ui.scope.style.opacity = scoped ? 1 : 0;
-  ui.cross.style.opacity = scoped ? 0 : 1;
+  setCss(ui.scope, 'opacity', scoped ? 1 : 0);
+  setCss(ui.cross, 'opacity', scoped ? 0 : 1);
   const cs = 22 + (wp.xhair !== undefined ? wp.xhair : wp.spread * (wp.ads ? 1 - state.zoom * .5 : 1)) * 260 + (moving ? 6 : 0);
-  ui.cross.style.width = ui.cross.style.height = cs + 'px';
+  setCss(ui.cross, 'width', cs.toFixed(1) + 'px'); setCss(ui.cross, 'height', cs.toFixed(1) + 'px');
 
   // weapon
   state.fireCd -= dt; state.warpT = Math.max(0, (state.warpT || 0) - dt); state.switchT = Math.max(0, state.switchT - dt); state.clickT -= dt;
@@ -330,9 +330,10 @@ function update(dt) {
       if (k.kind === 'medkit' && state.med < MAX_MED) { state.med++; took = true; }
       if (k.kind === 'grenade' && state.gren < MAX_GREN) { state.gren++; took = true; }
       if (k.kind === 'smoke' && state.smoke < MAX_SMOKE) { state.smoke++; took = true; }
-      if (took) { sfx('pick'); scene.remove(k.m); pickups.splice(i, 1); updateHUD(); }
+      if (took) { sfx('pick'); pickups.splice(i, 1); updateHUD(); }
     }
   }
+  drawPickups();
 
   // sparks
   for (const s of sparks) {
@@ -347,7 +348,7 @@ function update(dt) {
   // hud fx
   state.hurt = Math.max(0, state.hurt - dt * 2.5);
   post.hurt = Math.max(state.hurt, player.hp < 30 ? 0.3 : 0); post.speed = state.runFx;
-  ui.vig.style.opacity = Math.max(state.hurt, player.hp < 30 ? 0.35 : 0);
+  setCss(ui.vig, 'opacity', Math.max(state.hurt, player.hp < 30 ? 0.35 : 0));
   if (hitT > 0) { hitT -= dt; if (hitT <= 0) ui.hit.style.opacity = 0; }
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) ui.banner.style.opacity = 0; }
 }

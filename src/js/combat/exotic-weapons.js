@@ -156,7 +156,7 @@ function miniBoom(p, radius, dmg, ghost) {
 const wells = [];
 for (let i = 0; i < 5; i++) {
   const orb = new THREE.Mesh(new THREE.SphereGeometry(0.45, 24, 16), new THREE.MeshBasicMaterial({ color: 0x020004, fog: false }));
-  const disk = new THREE.Mesh(new THREE.RingGeometry(.5, 2.3, 64, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: U.uT }, vertexShader: 'varying vec2 p; void main(){ p=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+  const disk = new THREE.Mesh(new THREE.RingGeometry(.5, 2.3, 64, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { tN: U.tN, uT: U.uT }, vertexShader: 'varying vec2 p; void main(){ p=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: GL_NOISE + 'uniform float uT; varying vec2 p; void main(){ float r=length(p), a=atan(p.y,p.x); float w=a+7./r+uT*9./r; float n=vn(vec2(cos(w),sin(w))*3.+r*2.)*.7+vn(vec2(cos(w),sin(w))*8.+r*7.)*.5; float k=smoothstep(.5,.62,r)*smoothstep(2.3,.9,r); gl_FragColor=vec4(mix(vec3(5.,2.4,1.),vec3(1.1,.18,2.8),smoothstep(.55,1.5,r))*pow(n,2.)*k*2.2,1.); }' }));
   disk.rotation.set(1.25, .25, 0); orb.add(disk);
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, color: 0x7a30ff, fog: false, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false }));

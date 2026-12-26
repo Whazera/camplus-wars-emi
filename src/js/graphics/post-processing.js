@@ -28,6 +28,15 @@ function renderMirror() {
   renderer.shadowMap.autoUpdate = au; NOMIRROR.forEach((o, i) => { o.visible = vis[i]; });
 }
 const FQV = 'varying vec2 vU; void main(){ vU=uv; gl_Position=vec4(position.xy,0.,1.); }';
+// Glow needs no transparency: packed into 32 bits per pixel instead of 64 it moves half the memory. three.js has no name
+// for that format, so the texture it made is given new storage; cards that cannot draw into it keep the old one.
+function packed(rt) {
+  const gl = renderer.getContext(), T = gl.TEXTURE_2D, was = renderer.getRenderTarget(); if (!GL2 || !gl.getExtension('EXT_color_buffer_float')) return rt;
+  renderer.setRenderTarget(rt); renderer.state.bindTexture(T, renderer.properties.get(rt.texture).__webglTexture);
+  gl.texImage2D(T, 0, gl.R11F_G11F_B10F, rt.width, rt.height, 0, gl.RGB, gl.HALF_FLOAT, null);
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) gl.texImage2D(T, 0, gl.RGBA16F, rt.width, rt.height, 0, gl.RGBA, gl.HALF_FLOAT, null);
+  renderer.setRenderTarget(was); return rt;
+}
 const post = { ok: GL2, sc: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), q: null, down: [], rt: null, hurt: 0, speed: 0 };
 const pm = (fs, u, add) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: FQV, fragmentShader: 'varying vec2 vU;\n' + fs, depthTest: false, depthWrite: false, blending: add ? THREE.CustomBlending : THREE.NoBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
 post.mDown = pm(`uniform sampler2D t; uniform vec2 px; uniform float first; vec3 s(vec2 o){ return min(texture2D(t,vU+o*px).rgb,vec3(14.)); }
@@ -37,38 +46,40 @@ post.mUp = pm(`uniform sampler2D t; uniform vec2 px; uniform float k; vec3 s(vec
   void main(){ vec3 c=s(vec2(0.))*4.+(s(vec2(1.,0.))+s(vec2(-1.,0.))+s(vec2(0.,1.))+s(vec2(0.,-1.)))*2.+s(vec2(1.,1.))+s(vec2(-1.,1.))+s(vec2(1.,-1.))+s(vec2(-1.,-1.)); gl_FragColor=vec4(c/16.*k,1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, k: { value: .85 } }, true);
 post.mRay = pm(`uniform sampler2D t; uniform vec2 sun; uniform float k; float h(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5); }
   void main(){ vec2 d=(sun-vU)/26.; vec2 p=vU+d*h(gl_FragCoord.xy); vec3 c=vec3(0.); float w=1.; for(int i=0;i<26;i++){ c+=texture2D(t,p).rgb*w; w*=.94; p+=d; } gl_FragColor=vec4(c/26.*k,1.); }`, { t: { value: null }, sun: { value: new THREE.Vector2() }, k: { value: 0 } });
-post.mEnd = pm(`uniform sampler2D t; uniform sampler2D tB; uniform sampler2D tR; uniform vec4 sh[3]; uniform vec4 bh[2]; uniform float asp; uniform float uT; uniform float ca; uniform float hurt; uniform float rk; uniform float bl;
+post.mEnd = pm(`uniform sampler2D t; uniform sampler2D tB; uniform sampler2D tR; uniform vec4 sh[3]; uniform vec4 bh[2]; uniform float asp; uniform vec2 sz; uniform float uT; uniform float ca; uniform float hurt; uniform float rk; uniform float bl;
   float h(vec2 p){ p=fract(p*vec2(443.897,441.423)); p+=dot(p,p.yx+19.19); return fract(p.x*p.y); }
   vec3 curve(vec3 c){ vec3 hi=.62+.42*(1.-exp(-(c-.62)/.62)); return mix(c,hi,step(.62,c)); }
   void main(){ vec2 uv=vU, A=vec2(asp,1.); float hole=1.; vec3 ringC=vec3(0.);
     for(int i=0;i<3;i++){ vec4 s=sh[i]; if(s.w>0.){ vec2 q=(uv-s.xy)*A; float l=length(q)+1e-4; float x=(l-s.z)/(.03+s.z*.3); if(abs(x)<1.) uv-=q/l/A*s.w*(1.-x*x)*x*.9+q/l/A*s.w*(1.-abs(x))*.5; } }
     for(int i=0;i<2;i++){ vec4 s=bh[i]; if(s.w>0.){ vec2 q=(uv-s.xy)*A; float l=length(q)+1e-4; float R=s.z*s.w; float f=smoothstep(R*5.,R*1.6,l); float nl=l-R*R/l*f; uv+=q/l/A*(nl-l); hole*=mix(1.,smoothstep(0.,.3,nl/R),f); float rq=(l-R*1.05)/(R*.1); ringC+=vec3(1.9,.75,2.6)*exp(-rq*rq)*s.w; } }
-    vec2 d=uv-.5; float am=ca*dot(d,d)*4.; vec3 c=vec3(0.);
-    if(am>.0004){ vec3 ws=vec3(0.); for(int i=0;i<6;i++){ float k=float(i)/5.; vec3 w=vec3(k,1.-abs(k*2.-1.),1.-k)+.15; c+=min(texture2D(t,uv-d*am*(k-.35)).rgb,vec3(12.))*w; ws+=w; } c/=ws; } else c=texture2D(t,uv).rgb;
+    vec2 d=uv-.5; float am=ca*dot(d,d)*4., wide=am*length(d*sz); vec3 c=vec3(0.);
+    // the lens colour split only takes as many reads as the split is wide on screen
+    if(wide>.6){ vec3 ws=vec3(0.); int n=wide>4.?6:3; for(int i=0;i<6;i++){ if(i>=n) break; float k=float(i)/float(n-1); vec3 w=vec3(k,1.-abs(k*2.-1.),1.-k)+.15; c+=min(texture2D(t,uv-d*am*(k-.35)).rgb,vec3(12.))*w; ws+=w; } c/=ws; } else c=texture2D(t,uv).rgb;
     c+=texture2D(tB,uv).rgb*bl; if(rk>0.) c+=texture2D(tR,uv).rgb;
     c=c*hole+ringC; c=curve(max(c*1.06,0.));
     float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.14); c=mix(c,c*c*(3.-2.*c),.3); c+=vec3(-.004,.008,.014)*(1.-l);
     vec2 v=(vU-.5)*vec2(1.05,1.15); float vg=dot(v,v); c*=1.-vg*.75; c=mix(c,vec3(.95,.06,.08)*(.35+l),hurt*.75*smoothstep(.12,.62,vg));
     c+=(h(vU*917.+fract(uT)*3.)-.5)*.028; gl_FragColor=vec4(c,1.); }`,
-  { t: { value: null }, tB: { value: null }, tR: { value: null }, sh: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, bh: { value: [new THREE.Vector4(), new THREE.Vector4()] }, asp: { value: 1 }, uT: U.uT, ca: { value: 0 }, bl: { value: .34 }, hurt: { value: 0 }, rk: { value: 0 } });
+  { t: { value: null }, tB: { value: null }, tR: { value: null }, sh: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, bh: { value: [new THREE.Vector4(), new THREE.Vector4()] }, asp: { value: 1 }, sz: { value: new THREE.Vector2(1, 1) }, uT: U.uT, ca: { value: 0 }, bl: { value: .34 }, hurt: { value: 0 }, rk: { value: 0 } });
 post.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post.mEnd); post.q.frustumCulled = false; post.sc.add(post.q);
 post.size = (w, h) => {
-  const R = (a, b) => new THREE.WebGLRenderTarget(Math.max(2, a | 0), Math.max(2, b | 0), { type: THREE.HalfFloatType, depthBuffer: false });
+  const R = (a, b) => packed(new THREE.WebGLRenderTarget(Math.max(2, a | 0), Math.max(2, b | 0), { type: THREE.HalfFloatType, depthBuffer: false }));
   mir.rt.setSize(Math.max(2, w * .5 | 0), Math.max(2, h * .5 | 0));
   if (!post.ok) return;
   if (post.rt) post.rt.dispose(); post.down.forEach(r => r.dispose()); if (post.ray) post.ray.dispose();
-  const n = GFX_LEVELS[gfx].samples; post.rt = new THREE[n ? 'WebGLMultisampleRenderTarget' : 'WebGLRenderTarget'](w, h, { type: THREE.HalfFloatType }); if (n) post.rt.samples = renderer.getPixelRatio() > 1.2 ? 2 : n;
+  const n = GFX_LEVELS[gfx].samples; post.rt = new (n ? THREE.WebGLMultisampleRenderTarget : THREE.WebGLRenderTarget)(w, h, { type: THREE.HalfFloatType }); if (n) post.rt.samples = renderer.getPixelRatio() > 1.2 ? 2 : n;
   post.down = []; let a = w, b = h; for (let i = 0; i < 6; i++) { a /= 2; b /= 2; post.down.push(R(a, b)); }
-  post.ray = R(w / 4, h / 4); post.mEnd.uniforms.asp.value = w / h;
+  post.ray = R(w / 4, h / 4); post.mEnd.uniforms.asp.value = w / h; post.mEnd.uniforms.sz.value.set(w, h);
 };
 post.pass = (m, rt) => { post.q.material = m; renderer.setRenderTarget(rt); renderer.render(post.sc, post.cam); };
 const shocks = []; const _pj = new THREE.Vector3(), _pf = new THREE.Vector3();
 function shock(p, r) { if (shocks.length > 2) shocks.shift(); shocks.push({ p: p.clone(), r, t: 0 }); }
 function toScreen(p) { _pf.copy(p).sub(camera.position); const front = _pf.dot(camera.getWorldDirection(_pj)); _pj.copy(p).project(camera); _pj.x = _pj.x * .5 + .5; _pj.y = _pj.y * .5 + .5; _pj.z = front; return _pj; }
 function drawFrame(dt) {
+  scene.updateMatrixWorld(); scene.autoUpdate = false;
   renderMirror(); if (shadowTurn++ % 2 === 0) renderer.shadowMap.needsUpdate = true;   // shadows every other frame
-  if (!post.ok) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
-  renderer.setRenderTarget(post.rt); renderer.render(scene, camera);
+  if (!post.ok) { renderer.setRenderTarget(null); renderer.render(scene, camera); scene.autoUpdate = true; return; }
+  renderer.setRenderTarget(post.rt); renderer.render(scene, camera); scene.autoUpdate = true;
   const ac = renderer.autoClear; renderer.autoClear = false;
   let src = post.rt; const sw = post.rt.width, sh = post.rt.height;
   post.down.forEach((r, i) => { const u = post.mDown.uniforms; u.t.value = src.texture; u.px.value.set(1 / src.width, 1 / src.height); u.first.value = i ? 0 : 1; post.pass(post.mDown, r); src = r; });
