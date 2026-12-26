@@ -71,6 +71,8 @@ function loop(now) {
   look.ms = now - last; const dt = Math.min(0.05, Math.max(0, now - last) / 1000); last = now;
   pollPad(dt);
   tick(dt);
+  if (warming.list.length) { const wait = !state.running && warming.list.length > warming.unseen; warmSome(wait ? 24 : 5); if (wait) { prev = 0; frames = fpsT = 0; return; } }
+  if (!canvas.className) canvas.className = 'on';
   drawFrame(dt);
   frames++; fpsT += prev ? (now - prev) / 1000 : 0; prev = now;
   mmT -= dt; if (mmT <= 0) { drawMinimap(); mmT = NET.dm && uav.t < 1 ? .033 : .1; }
@@ -88,6 +90,20 @@ function loop(now) {
   for (const k in PICK) warm.add(new THREE.Mesh(PICK[k].geo, PICK[k].mat));
   scene.add(warm);
 }
+// Shaders are prepared a few at a time, so the menu answers at once and never freezes: first the ones in view, which the
+// picture waits for, then the hidden ones (explosions, gas, guns) behind the running backdrop.
+const warming = { list: [], unseen: 0, known: new Set() };
+function warmUp(root) {
+  const see = [], hide = []; const go = (o, vis) => { vis = vis && o.visible; for (const m of [].concat(o.material || [])) { const k = m.uuid + (o.isInstancedMesh ? 'i' : ''); if (!warming.known.has(k)) { warming.known.add(k); (vis ? see : hide).push(o); } } for (const c of o.children) go(c, vis); };
+  go(root, true); warming.list = [...see, ...warming.list, ...hide]; warming.unseen = warming.list.length - see.length;
+}
+function warmSome(ms) {
+  const t = performance.now();
+  while (warming.list.length && performance.now() - t < ms) {
+    const o = warming.list.shift(); scene.traverse = f => f(o); renderer.compile(scene, camera); delete scene.traverse;
+    for (const m of [].concat(o.material)) for (const x of [m.map, m.bumpMap, m.lightMap]) if (x) renderer.initTexture(x);
+  }
+}
 storeMap(0); mmBase = saved[0].mini; drawChars(); drawAbil(); drawMaps(); buildLoadout(); if (hero.map) { setMap(hero.map); player.pos.x = cc(SPAWN.x); player.pos.z = cc(SPAWN.z); }
-setTimeout(() => renderer.compile(scene, camera), 300);
+warmUp(scene);
 requestAnimationFrame(loop);

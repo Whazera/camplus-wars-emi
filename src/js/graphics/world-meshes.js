@@ -91,7 +91,8 @@ function worldMat(m) {
     }` : '') + '\n#include <tonemapping_fragment>');
     sh.fragmentShader = f;
   };
-  mat.customProgramCacheKey = () => 'wuv' + m;
+  const kind = ['wuv', worldUV, tx && !!tx.glow, info.tintGlow, info.lm, info.wet].map(v => v ? 1 : 0).join('');   // everything that changes the shader's text: materials alike in these share one
+  mat.customProgramCacheKey = () => kind;
   return (matCache[m] = mat);
 }
 function buildMeshes(root) {

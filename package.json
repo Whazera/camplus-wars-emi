@@ -9,6 +9,8 @@
     "pictures": "node tools/pictures.mjs"
   },
   "devDependencies": {
-    "javascript-obfuscator": "5.12.3"
+    "esbuild": "0.25.12",
+    "javascript-obfuscator": "5.12.3",
+    "three": "0.128.0"
   }
 }

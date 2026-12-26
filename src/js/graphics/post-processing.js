@@ -67,7 +67,7 @@ post.size = (w, h) => {
   mir.rt.setSize(Math.max(2, w * .5 | 0), Math.max(2, h * .5 | 0));
   if (!post.ok) return;
   if (post.rt) post.rt.dispose(); post.down.forEach(r => r.dispose()); if (post.ray) post.ray.dispose();
-  const n = GFX_LEVELS[gfx].samples; post.rt = new THREE[n ? 'WebGLMultisampleRenderTarget' : 'WebGLRenderTarget'](w, h, { type: THREE.HalfFloatType }); if (n) post.rt.samples = renderer.getPixelRatio() > 1.2 ? 2 : n;
+  const n = GFX_LEVELS[gfx].samples; post.rt = new (n ? THREE.WebGLMultisampleRenderTarget : THREE.WebGLRenderTarget)(w, h, { type: THREE.HalfFloatType }); if (n) post.rt.samples = renderer.getPixelRatio() > 1.2 ? 2 : n;
   post.down = []; let a = w, b = h; for (let i = 0; i < 6; i++) { a /= 2; b /= 2; post.down.push(R(a, b)); }
   post.ray = R(w / 4, h / 4); post.mEnd.uniforms.asp.value = w / h; post.mEnd.uniforms.sz.value.set(w, h);
 };

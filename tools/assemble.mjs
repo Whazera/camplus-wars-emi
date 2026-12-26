@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import esbuild from 'esbuild';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -13,6 +14,18 @@ function pictures() {
   return Object.fromEntries((fs.existsSync(dir) ? fs.readdirSync(dir).sort() : []).filter(f => f.endsWith('.webp')).map(f => [f.slice(0, -5), fs.readFileSync(path.join(dir, f))]));
 }
 
+// three.js with only the parts the game mentions as THREE.Something, about two thirds of the whole. A name that three.js
+// does not have stops the build here instead of failing in front of a player.
+const made = {};
+function three(game) {
+  if (/\bTHREE\[/.test(game)) throw Error('Write THREE.Name, not THREE[...]: only names spelled out are put in the game');
+  const names = [...new Set([...game.matchAll(/\bTHREE\.(\w+)/g)].map(m => m[1]))].sort().join(', ');
+  return made[names] ||= esbuild.buildSync({
+    stdin: { contents: `export { ${names} } from 'three/src/Three.js';`, resolveDir: ROOT }, bundle: true, minify: true, write: false, format: 'iife', globalName: 'THREE', target: 'es2020', logLevel: 'silent',
+    banner: { js: '/* three.js r128, MIT licence, https://threejs.org/license */' },
+  }).outputFiles[0].text;
+}
+
 export function parts() {
   const order = JSON.parse(read('src/js/order.json'));
   const listed = new Set(order);
@@ -20,16 +33,17 @@ export function parts() {
     const name = f.split(path.sep).join('/');
     if (name.endsWith('.js') && !listed.has(name)) throw Error(`src/js/${name} is not listed in src/js/order.json, so it would be left out of the game`);
   }
+  // every file shares one private scope, in the order given by order.json
+  const game = `\n(() => {\n'use strict';\n${order.map(f => read('src/js/' + f)).join('')}})();\n`;
   return {
     version: JSON.parse(read('version.json')),
     html: read('src/index.html'),
     css: read('src/style.css'),
     font: fs.readFileSync(path.join(ROOT, 'src/assets/anybody.woff2')),
     pictures: pictures(),
-    three: read('src/lib/three.r128.min.js'),
+    three: three(game),
     peer: read('src/lib/peerjs.1.5.5.min.js'),
-    // every file shares one private scope, in the order given by order.json
-    game: `\n(() => {\n'use strict';\n${order.map(f => read('src/js/' + f)).join('')}})();\n`,
+    game,
   };
 }
 

@@ -36,6 +36,6 @@ function drawMaps() {
 function pickMap(i) {
   if (NET.on && !NET.lead) return; hero.map = i; try { localStorage.setItem('duskyard-map', String(i)); } catch (e) {}
   if (i !== curMap) { setMap(i); if (NET.coop) { NET.ep++; freshLife(); respawn(); state.nextWaveT = 3; showBanner(MAPS[i].name, 'New game'); } else if (NET.dm) newRound(NET.round + 1); else { player.pos.x = cc(SPAWN.x); player.pos.z = cc(SPAWN.z); } NET.sendT = 0; }
-  drawMaps(); const q = document.querySelector(`[data-map="${i}"]`); if (q) q.focus({ preventScroll: true });
+  if (!state.running) warmUp(scene); drawMaps(); const q = document.querySelector(`[data-map="${i}"]`); if (q) q.focus({ preventScroll: true });
 }
 
