@@ -13,7 +13,7 @@ window.takePictures = async () => {
   // heroes and guns, on nothing
   renderer.setClearColor(0, 0);
   {
-    const w = 330, h = 375, sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, w / h, .1, 20), k = new THREE.DirectionalLight(0xffe0c4, 1.15), r = new THREE.DirectionalLight(0x5ff0ff, .8); sc.environment = saved[0].env;
+    const w = 220, h = 250, sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, w / h, .1, 20), k = new THREE.DirectionalLight(0xffe0c4, 1.15), r = new THREE.DirectionalLight(0x5ff0ff, .8); sc.environment = saved[0].env;
     k.position.set(-2, 3, 4); r.position.set(3, 2, -3); sc.add(new THREE.HemisphereLight(0xcfeaf0, 0x4a3040, .85), k, r); cam.position.set(0, 1.62, 2.75); cam.lookAt(0, 1.44, 0);
     const TINT = [0x2f9fb0, 0xe0702c, 0xff5ea8, 0x3f8f5a, 0xc8443a, 0x4a62c8, 0xc4202e, 0x2f7fc0, 0x2f8f5a], TURN = [-.3, .28, -.22, .26, .22, -.2, -.3, -.32, .26];
     for (let i = 0; i < CHARS.length; i++) {
@@ -32,7 +32,7 @@ window.takePictures = async () => {
   renderer.setClearColor(was, wasA);
   // the maps, from their best side
   {
-    const w = 720, h = 300, cam = new THREE.PerspectiveCamera(58, w / h, .1, 200), VIEW = [[82, 9, 46, -.08, 2.05], [38, 11, 88, -.2, -.7], [32, 6, 84, -.06, -.72], [20, 9, 84, -.12, -.92], [43, 9, 90, -.24, -.72], [20, 10, 86, -.2, -.98]]; cam.rotation.order = 'YXZ';
+    const w = 480, h = 200, cam = new THREE.PerspectiveCamera(58, w / h, .1, 200), VIEW = [[82, 9, 46, -.08, 2.05], [38, 11, 88, -.2, -.7], [32, 6, 84, -.06, -.72], [20, 9, 84, -.12, -.92], [43, 9, 90, -.24, -.72], [20, 10, 86, -.2, -.98]]; cam.rotation.order = 'YXZ';
     U.uRefOn.value = 0; gunModels.forEach(m => { m.visible = false; });
     for (let i = 0; i < MAPS.length; i++) {
       const [x, y, z, a, b] = VIEW[i] || VIEW[0]; setMap(i); cam.position.set(x, y, z); cam.rotation.set(a, b, 0); skyGroup.position.set(x, 0, z); updateSun(60, 60); renderer.shadowMap.needsUpdate = true; await shoot('map' + i, scene, cam, w, h, true, .8);

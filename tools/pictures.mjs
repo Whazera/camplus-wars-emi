@@ -7,8 +7,8 @@ import { ROOT, parts, singleFile } from './assemble.mjs';
 let chromium;
 try { ({ chromium } = await import('playwright')); } catch (e) { console.error('First run: npm install --no-save playwright && npx playwright install chromium'); process.exit(1); }
 
-const p = parts(), end = p.game.lastIndexOf('})();');
-const game = p.game.slice(0, end) + fs.readFileSync(path.join(ROOT, 'tools/photographer.js'), 'utf8') + p.game.slice(end);
+const photographer = fs.readFileSync(path.join(ROOT, 'tools/photographer.js'), 'utf8'), p = parts(photographer), end = p.game.lastIndexOf('})();');
+const game = p.game.slice(0, end) + photographer + p.game.slice(end);
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
 page.on('pageerror', e => { console.error(e.message); process.exitCode = 1; });

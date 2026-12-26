@@ -26,7 +26,8 @@ function three(game) {
   }).outputFiles[0].text;
 }
 
-export function parts() {
+// extra: code a tool adds to the game, which may need more of three.js than the game does
+export function parts(extra = '') {
   const order = JSON.parse(read('src/js/order.json'));
   const listed = new Set(order);
   for (const f of fs.readdirSync(path.join(ROOT, 'src/js'), { recursive: true })) {
@@ -41,7 +42,7 @@ export function parts() {
     css: read('src/style.css'),
     font: fs.readFileSync(path.join(ROOT, 'src/assets/anybody.woff2')),
     pictures: pictures(),
-    three: three(game),
+    three: three(game + extra),
     peer: read('src/lib/peerjs.1.5.5.min.js'),
     game,
   };
