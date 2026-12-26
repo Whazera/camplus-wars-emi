@@ -56,9 +56,14 @@ function worldMat(m) {
   const s = info.tile ? new THREE.Vector2(1 / info.tile[0], 1 / info.tile[1]) : new THREE.Vector2(1, 1), ls = new THREE.Vector2(1 / (W * CELL), 1 / (H * CELL));
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U); sh.uniforms.wuvS = { value: s }; if (tx) sh.uniforms.dtS = { value: tx.size }; sh.uniforms.lmS = { value: ls };
-    sh.vertexShader = 'uniform vec2 wuvS;\nuniform vec2 lmS;\nvarying vec3 vWp;\nvarying vec3 vWn;\n' + sh.vertexShader.replace('#include <uv2_vertex>', `#include <uv2_vertex>
+    sh.vertexShader = 'uniform vec2 wuvS;\nuniform vec2 lmS;\nvarying vec3 vWp;\nvarying vec3 vWn;\n#ifdef USE_INSTANCING\nattribute vec4 sideLo;\nattribute vec4 sideHi;\n#endif\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = at;').replace('#include <uv2_vertex>', `#include <uv2_vertex>
+  vec3 at = position;
+  #ifdef USE_INSTANCING
+    // each side of a box only spans the part that no neighbour covers
+    if (abs(normal.y) < .5) { vec4 side = vec4(normal.x > .5, normal.x < -.5, normal.z > .5, normal.z < -.5); at.y = mix(dot(side, sideLo), dot(side, sideHi), at.y); }
+  #endif
   {
-    vec4 wp = vec4(position, 1.0);
+    vec4 wp = vec4(at, 1.0);
     #ifdef USE_INSTANCING
       wp = instanceMatrix * wp;
     #endif
@@ -87,7 +92,7 @@ function worldMat(m) {
       rf = (texture2D(tRef, ru).rgb * 2. + texture2D(tRef, ru + vec2(0., sp)).rgb + texture2D(tRef, ru - vec2(0., sp)).rgb + texture2D(tRef, ru + vec2(sp * .25, sp * .5)).rgb + texture2D(tRef, ru - vec2(sp * .25, sp * .5)).rgb) / 6.;
       }
       float fr = .1 + .9 * pow(1. - max(vd.y, 0.), 3.);
-      gl_FragColor.rgb = gl_FragColor.rgb * mix(.95, .5, pud) + min(rf, vec3(5.)) * fr * mix(.32, .95, pud) + max(rip.x, 0.) * vec3(.1, .16, .17);
+      gl_FragColor.rgb = gl_FragColor.rgb * mix(.95, .5, pud) + min(rf, vec3(1.5)) * fr * mix(.32, .95, pud) + max(rip.x, 0.) * vec3(.1, .16, .17);
     }` : '') + '\n#include <tonemapping_fragment>');
     sh.fragmentShader = f;
   };
@@ -95,6 +100,7 @@ function worldMat(m) {
   mat.customProgramCacheKey = () => kind;
   return (matCache[m] = mat);
 }
+const NB4SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];   // in the order of sideLo and sideHi
 function buildMeshes(root) {
   building = ROOTS.indexOf(root);
   const CONT = [0x159aa8, 0xe0402c, 0xd8c81e, 0xe8871c, 0x2f5fd0, 0xd82f72, 0x8fa3ac];
@@ -115,7 +121,7 @@ function buildMeshes(root) {
     }
     return Math.max(0.6, 1 - o * 0.05);
   };
-  const boxes = {}, ramps = {};
+  const boxes = {}, ramps = {}, LAP = .001;   // neighbours overlap by a hair, or the dark inside shows through the seams
   const add = (m, x, z, y0, y1, c) => (boxes[m] || (boxes[m] = [])).push([x, z, y0, y1, c]);
   const tc = new THREE.Color();
   for (let i = 0; i < N; i++) {
@@ -130,11 +136,20 @@ function buildMeshes(root) {
   }
   const unit = new THREE.BoxGeometry(1, 1, 1); unit.translate(0, 0.5, 0); unit.setAttribute('uv2', unit.attributes.uv.clone());
   const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), colr = new THREE.Color();
+  // what fills each cell, to leave out the sides nobody can see: they cost time, and shine through the edges as dotted lines
+  const fill = new Map(); for (const key in boxes) if (!MAT_INFO[key].inset) for (const [x, z, y0, y1] of boxes[key]) { const i = z * W + x; if (!fill.has(i)) fill.set(i, []); fill.get(i).push([y0, y1]); }
+  const open = (x, z, y0, y1) => {
+    let lo = y0, hi = y1; if (x < 0 || z < 0 || x >= W || z >= H) return [0, 1];
+    for (let again = true; again && lo < hi;) { again = false; for (const [a, b] of fill.get(z * W + x) || []) { if (a <= lo + 1e-3 && b > lo + .03) { lo = b >= hi - 1e-3 ? hi : b - .02; again = true; } else if (b >= hi - 1e-3 && a < hi - .03) { hi = a <= lo ? lo : a + .02; again = true; } } }
+    return lo < hi ? [(lo - y0) / (y1 - y0), (hi - y0) / (y1 - y0)] : [0, 0];
+  };
   for (const key in boxes) {
     const m = +key, info = MAT_INFO[m], list = boxes[key], ins = info.inset || 0;
-    const mesh = new THREE.InstancedMesh(unit, worldMat(m), list.length);
+    const box = unit.clone(), sLo = new Float32Array(list.length * 4), sHi = new Float32Array(list.length * 4).fill(1), mesh = new THREE.InstancedMesh(box, worldMat(m), list.length);
+    if (!ins) list.forEach(([x, z, y0, y1], k) => NB4SIDES.forEach(([a, b], s) => { [sLo[k * 4 + s], sHi[k * 4 + s]] = open(x + a, z + b, y0, y1); }));
+    box.setAttribute('sideLo', new THREE.InstancedBufferAttribute(sLo, 4)); box.setAttribute('sideHi', new THREE.InstancedBufferAttribute(sHi, 4));
     list.forEach(([x, z, y0, y1, c], k) => {
-      mtx.compose(p.set(cc(x), y0, cc(z)), q, sc.set(CELL - ins, Math.max(0.01, y1 - y0), CELL - ins));
+      mtx.compose(p.set(cc(x), y0, cc(z)), q, sc.set(CELL - ins + LAP, Math.max(0.01, y1 - y0), CELL - ins + LAP));
       mesh.setMatrixAt(k, mtx); mesh.setColorAt(k, colr.setHex(c));
     });
     mesh.instanceColor.needsUpdate = true;

@@ -1,21 +1,23 @@
 // ================= Renderer =================
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-// sharp on small windows, capped at about 2.4 million pixels on large ones
-// how much the graphics may cost. Light is the default, so the game starts smoothly on any computer
+// how much the graphics may cost. Light is the default, so the game starts smoothly on any computer.
+// dpr and px: how finely the world is drawn (px: most pixels). out: most pixels of the finished picture, which is sharpened up
+// to the screen's own resolution whatever the world was drawn at. samples: smooth edges
 const GFX_LEVELS = {
-  light: { n: 'Light', dpr: 1, px: 1.3e6, samples: 0, mirror: false, rays: false, shadows: false },
-  normal: { n: 'Normal', dpr: 1, px: 2.1e6, samples: 0, mirror: false, rays: true, shadows: true },
-  high: { n: 'High', dpr: 1.5, px: 2.4e6, samples: 4, mirror: true, rays: true, shadows: true } };
+  light: { n: 'Light', dpr: 1, px: 1.3e6, out: 2.4e6, samples: 4, mirror: false, rays: false, shadows: false },
+  normal: { n: 'Normal', dpr: 1, px: 2.1e6, out: 3.2e6, samples: 4, mirror: false, rays: true, shadows: true },
+  high: { n: 'High', dpr: 1.5, px: 2.4e6, out: 4.2e6, samples: 4, mirror: true, rays: true, shadows: true } };
 let gfx = 'light';
 try { const v = localStorage.getItem('camplus-gfx'); if (Object.hasOwn(GFX_LEVELS, v)) gfx = v; } catch (e) {}
-const baseDpr = () => Math.min(window.devicePixelRatio || 1, GFX_LEVELS[gfx].dpr, Math.sqrt(GFX_LEVELS[gfx].px / Math.max(1, canvas.clientWidth * canvas.clientHeight)));
+const dprFor = (most, px) => Math.min(window.devicePixelRatio || 1, most, Math.sqrt(px / Math.max(1, canvas.clientWidth * canvas.clientHeight)));
+const baseDpr = () => dprFor(GFX_LEVELS[gfx].dpr, GFX_LEVELS[gfx].px);
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 renderer.debug.checkShaderErrors = location.hostname === 'localhost';   // asking whether each shader compiled makes the browser wait for it
 renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; let shadowTurn = 0;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 let shadowsOn = GFX_LEVELS[gfx].shadows, mirrorOn = GFX_LEVELS[gfx].mirror, raysOn = GFX_LEVELS[gfx].rays;
-let renderScale = 1;
+let renderScale = 1, smoothOn = true;
 const scene = new THREE.Scene();
 const HAZE = 0x0e3038;
 scene.background = new THREE.Color(HAZE);
@@ -66,6 +68,13 @@ fogDepth = -mvPosition.z; vFogD = mvPosition.xyz * mat3(viewMatrix);
 THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG
 uniform vec3 fogColor; uniform float fogNear; uniform float fogFar; varying float fogDepth; varying vec3 vFogD;
 ${GL_HOR}
+#endif`;
+// Light levels off instead of growing without end: things stay shiny, but the sun on a floor or a wall right under a lamp never blinds
+THREE.ShaderChunk.lights_fragment_end += `
+#ifdef STANDARD
+float lit = max(reflectedLight.directDiffuse.r, max(reflectedLight.directDiffuse.g, reflectedLight.directDiffuse.b));
+if (lit > .8) reflectedLight.directDiffuse *= (.8 + (lit - .8) / (1. + (lit - .8) / .3)) / lit;
+reflectedLight.directSpecular /= 1. + max(reflectedLight.directSpecular.r, max(reflectedLight.directSpecular.g, reflectedLight.directSpecular.b)) / .36;
 #endif`;
 THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
 float fogF = 1. - exp(-pow(max(fogDepth - 4., 0.) / fogFar, 1.35) * 1.7);

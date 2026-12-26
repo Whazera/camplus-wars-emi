@@ -2,7 +2,8 @@
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w || !h) return;
-  renderer.setPixelRatio(Math.max(.4, baseDpr() * renderScale)); renderer.setSize(w, h, false); post.size(canvas.width, canvas.height);
+  const world = Math.max(.4, baseDpr() * renderScale), out = post.ok ? Math.max(world, dprFor(2, GFX_LEVELS[gfx].out)) : world;
+  renderer.setPixelRatio(out); renderer.setSize(w, h, false); post.size(Math.round(w * world), Math.round(h * world));
   camera.aspect = w / h; camera.updateProjectionMatrix();
 }
 window.addEventListener('resize', resize);
@@ -21,12 +22,12 @@ function attract(t) {
 }
 // when frames run slow, give things up in this order; nothing here changes how the game plays
 const STEPS = [
-  () => { renderScale = .85; }, () => { renderScale = .7; }, () => { mirrorOn = false; }, () => { renderScale = .58; }, () => { raysOn = false; shadowsOn = false; sun.castShadow = false; }, () => { renderScale = .45; }];
+  () => { renderScale = .85; }, () => { smoothOn = false; }, () => { renderScale = .7; }, () => { mirrorOn = false; }, () => { renderScale = .58; }, () => { raysOn = false; shadowsOn = false; sun.castShadow = false; }, () => { renderScale = .45; }];
 // calm: seconds left before speed is judged at all. up: smooth seconds in a row. need: how many of those it takes to try the
 // step above again, doubled each time that turns out to be too much, so the picture never see-saws
 const quality = { step: 0, calm: 4, up: 0, need: 12, tried: 0, from: null, rest: 60 };
 function applyQuality() {
-  const L = GFX_LEVELS[gfx], sh = shadowsOn; renderScale = 1; mirrorOn = L.mirror; raysOn = L.rays; shadowsOn = sun.castShadow = L.shadows;
+  const L = GFX_LEVELS[gfx], sh = shadowsOn; renderScale = 1; smoothOn = true; mirrorOn = L.mirror; raysOn = L.rays; shadowsOn = sun.castShadow = L.shadows;
   for (let i = 0; i < quality.step; i++) STEPS[i](); if (shadowsOn && !sh) renderer.shadowMap.needsUpdate = true; resize(); quality.calm = 1.5; quality.up = 0;
 }
 // the three buttons in the menu and the pause card
@@ -37,7 +38,7 @@ function setGfx(v) {
 }
 function drawGfx() { document.querySelectorAll('.gfx').forEach(el => { el.innerHTML = '<strong>Graphics</strong>' + Object.entries(GFX_LEVELS).map(([k, L]) => `<button type="button" data-gfx="${k}" aria-pressed="${k === gfx}">${L.n}</button>`).join(''); }); }
 // a step that would change nothing on this level (no mirror to switch off) is passed over
-const idle = i => (i === 2 && !GFX_LEVELS[gfx].mirror) || (i === 4 && !GFX_LEVELS[gfx].rays && !GFX_LEVELS[gfx].shadows);
+const idle = i => (i === 3 && !GFX_LEVELS[gfx].mirror) || (i === 5 && !GFX_LEVELS[gfx].rays && !GFX_LEVELS[gfx].shadows);
 function lowerQuality(fps) {
   const f = quality.from;
   // a third of the pixels and still no faster: the picture isn't what holds it back (a battery saver, say), so give it back and leave it be for a while

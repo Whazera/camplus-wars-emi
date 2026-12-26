@@ -93,7 +93,7 @@ const SEA_FRAG = `uniform float uT; uniform vec3 uSun; varying vec3 vW;
     vec3 sky=mix(vec3(.74,.88,.93),vec3(.16,.46,.78),smoothstep(0.,.6,r.y));
     float shoal=smoothstep(-6.,-34.,vW.z)*.8+smoothstep(26.,0.,abs(hull(vW.xz)))*.12; float wv=smoothstep(.35,1.25,h);
     vec3 deep=mix(vec3(.004,.15,.27),vec3(.02,.42,.47),clamp(shoal+wv*.35,0.,1.));
-    vec3 c=mix(deep,sky,fr*.85); c+=vec3(1.,.93,.75)*pow(max(dot(r,uSun),0.),420.)*6.*smoothstep(.2,.9,h);
+    vec3 c=mix(deep,sky,fr*.85); c+=vec3(1.,.93,.75)*pow(max(dot(r,uSun),0.),420.)*2.2*smoothstep(.2,.9,h);
     float d=hull(vW.xz), f=smoothstep(1.1,.0,d+(.5-fbm(vW.xz*1.3+uT*.12))*1.5)*step(-.4,d); f=max(f,smoothstep(1.02,1.2,h+vn(vW.xz*3.)*.12)*.5*k); c=mix(c,vec3(.9,.97,1.),clamp(f,0.,1.)*.8);
     c=mix(c,vec3(.72,.86,.91),smoothstep(70.,240.,dist)*.92); gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
@@ -101,10 +101,7 @@ const SEA_FRAG = `uniform float uT; uniform vec3 uSun; varying vec3 vW;
   }`;
 function dressYacht(root) {
   const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color(), PI = Math.PI, z3 = [0, 0, 0], X = new THREE.BoxGeometry(1, 1, 1), cy = (a, b, h, n = 12) => new THREE.CylinderGeometry(a, b, h, n), Na = 0x1d3a55, Go = 0xd9a441, Wh = 0xb4bec2, Co = 0xe8604a, Te = 0x1f8f94, Cr = 0xcfc3aa, Wd = 0x9a6a42;
-  for (const lit of [0, 1]) {
-    const L = YT.deco.filter(d => !!d[7] === !!lit), dm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), lit ? new THREE.MeshBasicMaterial() : new THREE.MeshStandardMaterial({ roughness: .5, envMapIntensity: .55 }), L.length);
-    L.forEach(([a, b, d, e, f, g, h, k], i) => { mtx.compose(p.set((a + e) / 2, (b + f) / 2, (d + g) / 2), q, sc.set(e - a, f - b, g - d)); dm.setMatrixAt(i, mtx); dm.setColorAt(i, lit ? c.setHex(h).multiplyScalar(.7 + k * .6) : c.setHex(h)); }); if (!lit) dm.castShadow = dm.receiveShadow = true; dm.frustumCulled = false; root.add(dm);
-  }
+  decoMesh(root, YT.deco, .5, .55);
   // sea
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.ShaderMaterial({ uniforms: { tN: U.tN, uT: U.uT, uSun: { value: new THREE.Vector3(.44, .74, .51).normalize() } }, vertexShader: 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: GL_NOISE + SEA_FRAG }));
   sea.rotation.x = -PI / 2; sea.position.set(60, SEA, 60); sea.frustumCulled = false; root.add(sea);

@@ -17,11 +17,15 @@ function mapKit(deco) {
   return { d3, S, wall, fence };
 }
 // the boxes of a map, drawn in one go (and the glowing ones in another)
-function decoMesh(root, deco, rough = .6) {
+function decoMesh(root, deco, rough, env = .5) {
   const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color();
+  const size = d => (d[4] - d[0]) * (d[5] - d[1]) * (d[6] - d[2] || .01);
   for (const lit of [0, 1]) {
-    const L = deco.filter(d => !!d[7] === !!lit); if (!L.length) continue; const dm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), lit ? new THREE.MeshBasicMaterial() : new THREE.MeshStandardMaterial({ roughness: rough, envMapIntensity: .5 }), L.length);
-    L.forEach(([a, b, d, e, f, g, h, k], i) => { mtx.compose(p.set((a + e) / 2, (b + f) / 2, (d + g) / 2), q, sc.set(e - a, f - b, g - d)); dm.setMatrixAt(i, mtx); dm.setColorAt(i, lit ? c.setHex(h).multiplyScalar(.7 + k * .6) : c.setHex(h)); }); if (!lit) dm.castShadow = dm.receiveShadow = true; dm.frustumCulled = false; root.add(dm);
+    // the smaller of two boxes with a side in common stands out by a few millimetres, so a trim never flickers through its wall
+    const L = deco.filter(d => !!d[7] === !!lit).sort((a, b) => size(b) - size(a)); if (!L.length) continue;
+    const dm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), lit ? new THREE.MeshBasicMaterial() : new THREE.MeshStandardMaterial({ roughness: rough, envMapIntensity: env }), L.length);
+    L.forEach(([a, b, d, e, f, g, h, k], i) => { const o = .001 + .007 * i / L.length; mtx.compose(p.set((a + e) / 2, (b + f) / 2, (d + g) / 2), q, sc.set(e - a + o, f - b + o, g - d + o)); dm.setMatrixAt(i, mtx); dm.setColorAt(i, lit ? c.setHex(h).multiplyScalar(.7 + k * .6) : c.setHex(h)); });
+    if (!lit) dm.castShadow = dm.receiveShadow = true; dm.frustumCulled = false; root.add(dm);
   }
 }
 const farMat = new THREE.MeshLambertMaterial({ vertexColors: true });   // scenery out of reach
