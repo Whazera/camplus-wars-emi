@@ -54,8 +54,9 @@ ${GL_HOR}
 #endif`;
 THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
 float fogF = 1. - exp(-pow(max(fogDepth - 4., 0.) / fogFar, 1.35) * 1.7);
-vec3 hz = horizon(vFogD) * .85;
-if (fogNear > 20.) { vec3 fd = vFogD + 1e-5; float fs = max(dot(normalize(fd), SUND), 0.); hz = mix(fogColor, vec3(1.05, .76, .46), fs * fs * fs); }   // the desert map
+vec3 hz;
+if (fogNear <= 20.) hz = horizon(vFogD) * .85;
+else { vec3 fd = vFogD + 1e-5; float fs = max(dot(normalize(fd), SUND), 0.); hz = mix(fogColor, vec3(1.05, .76, .46), fs * fs * fs); }   // the desert map
 gl_FragColor.rgb = mix(gl_FragColor.rgb, hz, fogF);
 #endif`;
 
@@ -69,6 +70,9 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, hz, fogF);
 		${body}
 		}`);
   swap('lights_fragment_begin', 'PointLight pointLight;', 'PointLight pointLight; vec3 toLamp;');
+  // the same for the sun: a face turned away from it needs no shadow, and a shadow is some twenty reads
+  const sunS = /directLight\.color \*= all\( bvec2\( directLight\.visible, receiveShadow \) \) \? (getShadow\( directionalShadowMap[^;]*?\)) : 1\.0;/.exec(C.lights_fragment_begin);
+  swap('lights_fragment_begin', sunS[0], `if ( receiveShadow && dot( directLight.direction, geometry.normal ) > 0.0 ) directLight.color *= ${sunS[1]};`);
 }
 // the matching half of smoothEnv: one blended read of the sky instead of four (the blur that makes it still needs the old way)
 if (renderer.capabilities.isWebGL2) {
