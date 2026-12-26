@@ -1,0 +1,13 @@
+{
+  "name": "camplus-wars",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node tools/dev.mjs",
+    "build": "node tools/build.mjs",
+    "check": "node tools/check.mjs"
+  },
+  "devDependencies": {
+    "javascript-obfuscator": "5.12.3"
+  }
+}
