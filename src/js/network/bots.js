@@ -40,6 +40,19 @@ function botAdd(lv) {
   const b = botMake(n, free[Math.random() * free.length | 0] ?? 0, num(lv, 0, 2) | 0, cols[Math.random() * cols.length | 0] ?? n % 8); botRead(botOut(b)); drawBots();
 }
 function botRemove(id) { if (!myBot(id)) return; const b = BOT.sims.get(id); BOT.sims.delete(id); botGone(id); drawBots(); }
+// chosen in the menu: how many bots, and how good, wait for you when you open a match
+const plan = { n: 3, lv: 1 };
+try { const v = (localStorage.getItem('camplus-bots') || '').split(',').map(Number); if (v.length === 2 && v.every(Number.isInteger)) { plan.n = Math.max(0, Math.min(BOT_MAX, v[0])); plan.lv = Math.max(0, Math.min(2, v[1])); } } catch (e) {}
+function drawPlan() {
+  const el = $('plan'); if (!el) return;
+  el.innerHTML = `<strong>Bots</strong><button type="button" data-plan="less" aria-label="Fewer bots"${plan.n ? '' : ' disabled'}>−</button><output aria-live="polite">${plan.n}</output><button type="button" data-plan="more" aria-label="More bots"${plan.n < BOT_MAX ? '' : ' disabled'}>+</button>${BOT_LV.map((L, i) => `<button type="button" data-plan="${i}" aria-pressed="${i === plan.lv}"${plan.n ? '' : ' disabled'}>${L.n}</button>`).join('')}`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-plan]'); if (!b) return; const k = b.dataset.plan;
+  if (k === 'less') plan.n = Math.max(0, plan.n - 1); else if (k === 'more') plan.n = Math.min(BOT_MAX, plan.n + 1); else plan.lv = +k;
+  try { localStorage.setItem('camplus-bots', plan.n + ',' + plan.lv); } catch (x) {}
+  drawPlan(); const q = document.querySelector(`[data-plan="${k}"]`); if (q) q.focus({ preventScroll: true });
+});
 function botAsk(add, v) { if (BOT.mine) add ? botAdd(v) : botRemove(v); else ev('A', add ? 1 : 0, v); }
 // strip of buttons on the weapon screen and the pause card
 function drawBots() {
@@ -203,6 +216,7 @@ function stepBots(dt) {
   if (!NET.dm) { if (BOT.mine || BOT.src) botClear(); return; }
   state.velX = (player.pos.x - (BOT.px ?? player.pos.x)) / Math.max(.001, dt); state.velZ = (player.pos.z - (BOT.pz ?? player.pos.z)) / Math.max(.001, dt); BOT.px = player.pos.x; BOT.pz = player.pos.z;
   const mine = NET.lead; if (mine && !BOT.mine) { BOT.mine = true; BOT.src = null; for (const p of [...NET.peers.values()]) if (p.bot) botMake(+p.id.slice(3), p.ch, p.lv, p.col, p); } else if (!mine && BOT.mine) { BOT.mine = false; BOT.sims.clear(); }
+  if (BOT.due) { if (mine) for (let i = 0; i < BOT.due; i++) botAdd(plan.lv); BOT.due = 0; }
   if (mine) {
     const list = [...BOT.sims.values()]; BOT.turn = (BOT.turn + 1) % Math.max(1, list.length); BOT.pathed = false;
     list.forEach((_, i) => { const b = list[(i + BOT.turn) % list.length]; botStep(b, dt, !BOT.pathed); });   // at most one route is worked out per frame

@@ -226,13 +226,13 @@ function respawn() {
 function newRound(rd) { $('killlog').replaceChildren(); $('killpop').replaceChildren(); multiN = 0; multiT = -99; NET.round = rd; NET.lastBy = ''; NET.kills = 0; NET.deaths = 0; NET.winT = 0; botRound(); resetGame(); state.dead = .001; openLoadout(); showBanner(MAPS[curMap].name + ', round ' + rd, `First to ${DM_WIN} kills`); }
 
 function joinGame(mode) {
-  if (!NET.room && mode !== 'dm') return;
   if (!NET.me) NET.me = 'me';
   if (NET.on) leaveGame(true);
   initAudio(); if (actx && actx.state === 'suspended') actx.resume();
   NET.on = true; NET.mode = mode; NET.isHost = false; NET.host = null; NET.kills = NET.deaths = 0; NET.ep = 0; NET.lastBy = ''; NET.evs = []; NET.pend.clear(); NET.joinT = performance.now(); NET.lostT = NET.winT = 0;
   const g = people(), eld = g.slice().sort((a, b) => a.t0 - b.t0)[0]; setMap(eld ? eld.mp : hero.map); NET.lead = !eld; NET.t0 = Math.max(Date.now(), ...g.map(p => p.t0 + 1)); NET.round = Math.max(1, ...g.map(p => p.rd));
   const used = new Set([...NET.peers.values()].filter(p => p.live && p.g && !p.bot).map(p => p.col)); if (used.has(NET.col)) { const f = PCOL.findIndex((_, i) => !used.has(i)); if (f >= 0) NET.col = f; }
+  BOT.due = eld ? 0 : plan.n;   // your own choice of bots, only when you open the match
   resetGame(); respawn();
   if (mode === 'dm') { state.dead = .001; showBanner('Deathmatch', `First to ${DM_WIN} kills`); } else { NET.ep = 1; state.nextWaveT = 3; showBanner('Co-op', g.length ? `${g.length + 1} players` : 'Others can join any time'); }
   sys(`You joined ${mode === 'dm' ? 'deathmatch' : 'co-op'}`); NET.sendT = 0; setLabels(); updateHUD(); pauseCard();

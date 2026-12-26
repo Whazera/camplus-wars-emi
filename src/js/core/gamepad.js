@@ -17,7 +17,7 @@ function getPad() {
 const padKeys = () => pad.mode === 'pad' ? NET.dm ? ['R1', 'L1'] : ['L3', '▼'] : ['F', 'X'];
 function keyLabels() { const [a, b] = padKeys(); $('abA').querySelector('kbd').textContent = a; $('abB').querySelector('kbd').textContent = b; }
 const DM_PAD = [['Left stick', 'Move'], ['Right stick', 'Look'], ['R2', 'Shoot'], ['L2', 'Aim or scope'], ['R1', 'Basic ability'], ['L1', 'Special ability'], ['✕', 'Jump'], ['□', 'Reload'], ['△', 'Use medkit'], ['R3', 'Crouch (on or off)'], ['L3', 'Knife'], ['D-pad ← →', 'Switch weapon'], ['Options', 'Pause']];
-const dmPadHtml = () => `<p class="padhead">Controller in deathmatch</p><div class="keys">${DM_PAD.map(([k, t]) => `<b>${k}</b><span>${t}</span>`).join('')}</div>`;
+const dmPadHtml = () => `<p class="padhead">Controller</p><div class="keys">${DM_PAD.map(([k, t]) => `<b>${k}</b><span>${t}</span>`).join('')}</div>`;
 function setMode(m) {
   if (pad.mode === m) return;
   pad.mode = m;
@@ -27,9 +27,9 @@ function setMode(m) {
   keyLabels();
 }
 function onPadChange() {
-  const st = $('padStatus'), kb = $('keysKb'), kp = $('keysPad');
-  if (st) st.textContent = pad.connected ? 'Controller connected. Press ✕ or Options to start. In solo and co-op:' : 'Have a PS5 controller? Connect it by USB or Bluetooth, then press any button on it.';
-  if (kb && kp) { kb.classList.toggle('hide', pad.connected); kp.classList.toggle('hide', !pad.connected); } const kd = $('keysDm'); if (kd) kd.innerHTML = pad.connected ? dmPadHtml() : '';
+  const st = $('padStatus'), kb = $('keysKb');
+  if (st) st.textContent = pad.connected ? 'Controller connected. Press ✕ or Options to start.' : 'Have a PS5 controller? Connect it by USB or Bluetooth, then press any button on it.';
+  if (kb) kb.classList.toggle('hide', pad.connected); const kd = $('keysDm'); if (kd) kd.innerHTML = pad.connected ? dmPadHtml() : '';
   if (!pad.connected) setMode('mouse');
 }
 window.addEventListener('gamepadconnected', e => { pad.connected = true; pad.idx = e.gamepad.index; onPadChange(); });
@@ -53,8 +53,8 @@ function pauseGame() {
 }
 function startWithPad() {
   initAudio(); if (actx && actx.state === 'suspended') actx.resume();
-  if (!NET.on && (state.over || state.wave === 0)) resetGame();
   setMode('pad');
+  if (!NET.on) { joinGame('dm'); openLoadout(); return; }
   state.running = true; ui.overlay.classList.add('hidden'); last = performance.now();
 }
 function cycleWeapon(dir) {

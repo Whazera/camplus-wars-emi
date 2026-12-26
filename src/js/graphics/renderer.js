@@ -2,11 +2,18 @@
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 // sharp on small windows, capped at about 2.4 million pixels on large ones
-const baseDpr = () => Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(2.4e6 / Math.max(1, canvas.clientWidth * canvas.clientHeight)));
+// how much the graphics may cost. Light is the default, so the game starts smoothly on any computer
+const GFX_LEVELS = {
+  light: { n: 'Light', dpr: 1, px: 1.3e6, samples: 0, mirror: false, rays: false, shadows: false },
+  normal: { n: 'Normal', dpr: 1, px: 2.1e6, samples: 0, mirror: false, rays: true, shadows: true },
+  high: { n: 'High', dpr: 1.5, px: 2.4e6, samples: 4, mirror: true, rays: true, shadows: true } };
+let gfx = 'light';
+try { const v = localStorage.getItem('camplus-gfx'); if (Object.hasOwn(GFX_LEVELS, v)) gfx = v; } catch (e) {}
+const baseDpr = () => Math.min(window.devicePixelRatio || 1, GFX_LEVELS[gfx].dpr, Math.sqrt(GFX_LEVELS[gfx].px / Math.max(1, canvas.clientWidth * canvas.clientHeight)));
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; let shadowTurn = 0;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-let shadowsOn = true, mirrorOn = true, raysOn = true;
+let shadowsOn = GFX_LEVELS[gfx].shadows, mirrorOn = GFX_LEVELS[gfx].mirror, raysOn = GFX_LEVELS[gfx].rays;
 let renderScale = 1;
 const scene = new THREE.Scene();
 const HAZE = 0x0e3038;
@@ -51,7 +58,7 @@ gl_FragColor.rgb = mix(gl_FragColor.rgb, hz, fogF);
 const hemi = new THREE.HemisphereLight(0x57bccb, 0x64283a, 0.78); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xff8a50, 1.75);
 const SUN_DIR = new THREE.Vector3(-0.75, 0.46, 0.35).normalize();
-sun.castShadow = true;
+sun.castShadow = shadowsOn;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 180 });
 sun.shadow.bias = -0.0006;

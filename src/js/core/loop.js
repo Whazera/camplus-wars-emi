@@ -23,6 +23,13 @@ function attract(t) {
 const STEPS = [
   () => { renderScale = .85; }, () => { renderScale = .7; }, () => { mirrorOn = false; }, () => { renderScale = .58; }, () => { raysOn = false; shadowsOn = false; sun.castShadow = false; }, () => { renderScale = .45; }];
 const quality = { step: 0 };
+// the three buttons in the menu and the pause card
+function setGfx(v) {
+  if (!Object.hasOwn(GFX_LEVELS, v)) return; gfx = v; try { localStorage.setItem('camplus-gfx', v); } catch (e) {}
+  const L = GFX_LEVELS[v]; quality.step = 0; renderScale = 1; mirrorOn = L.mirror; raysOn = L.rays; shadowsOn = sun.castShadow = L.shadows; renderer.shadowMap.needsUpdate = L.shadows; resize(); drawGfx();
+  const q = document.querySelector(`[data-gfx="${v}"]`); if (q) q.focus({ preventScroll: true });
+}
+function drawGfx() { document.querySelectorAll('.gfx').forEach(el => { el.innerHTML = '<strong>Graphics</strong>' + Object.entries(GFX_LEVELS).map(([k, L]) => `<button type="button" data-gfx="${k}" aria-pressed="${k === gfx}">${L.n}</button>`).join(''); }); }
 function lowerQuality() { if (quality.step >= STEPS.length) return; STEPS[quality.step++](); resize(); }
 
 let last = performance.now(), frames = 0, fpsT = 0, mmT = 0, prev = 0, clock = 0, slowN = 0;

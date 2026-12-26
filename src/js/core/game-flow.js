@@ -41,29 +41,18 @@ function startWave() {
   showBanner('Wave ' + state.wave, state.wave > 1 ? '+1 grenade' : '');
   updateHUD();
 }
-function gameOver() {
-  sfx('down'); state.over = true; state.running = false;
-  if (state.score > best) { best = state.score; try { localStorage.setItem('duskyard-best', String(best)); } catch (e) {} }
-  document.exitPointerLock && document.exitPointerLock();
-  ui.card.innerHTML = `<h1>Game <span>over</span></h1>
-    <p class="result">You reached wave ${state.wave} with ${state.score} points and ${state.kills} kills.</p>
-    <p>Best weapon: ${GUNS[LADDER[state.unlocked]].name}. Best score: ${best}.</p>
-    ${pad.connected ? '<p class="padline">Press ✕ or Options to play again</p>' : ''}
-    <div class="row"><button class="go" data-act="solo">Play again</button><button class="alt" data-act="menu">Main menu</button></div><div class="chars" id="chars"></div>`; drawChars();
-  ui.overlay.classList.remove('hidden');
-}
-const MENU_HTML = ui.card.innerHTML; queueMicrotask(syncLook);
+const MENU_HTML = ui.card.innerHTML; queueMicrotask(() => { syncLook(); drawPlan(); drawGfx(); });
 function pauseCard() {
   const where = NET.dm ? `Deathmatch, round ${NET.round}. ${NET.room ? 'Players can still hit you while this menu is open; bots leave you alone.' : 'Bots leave you alone while this menu is open.'}` : NET.coop ? `Co-op, wave ${state.wave}. The game goes on, and the drones leave you alone while this menu is open.` : `Wave ${state.wave}, ${state.score} points, ${state.kills} kills.`;
-  ui.card.innerHTML = `<h1>${NET.on && NET.room ? 'Online' : 'Paused'}</h1><p>${where}</p>${pad.connected ? '<p class="padline">Press Options or ✕ to resume</p>' : ''}<div class="row"><button class="go" data-act="resume">${NET.on ? 'Play' : 'Resume'}</button>${NET.dm ? '<button class="alt" data-act="weapons">Weapons</button>' : ''}<button class="alt" data-act="menu">${NET.on ? 'Leave game' : 'Main menu'}</button></div>${NET.dm ? '<div class="bots"></div>' : ''}${LOOK_HTML}<p>Switch character (your special starts again from zero):</p><div class="chars" id="chars"></div>${NET.on ? '<div class="maps" id="maps"></div><p id="mapnote"></p>' : ''}${NET.dm && pad.connected ? dmPadHtml() : ''}`; drawChars(); drawMaps(); syncLook(); drawBots();
+  ui.card.innerHTML = `<h1>${NET.on && NET.room ? 'Online' : 'Paused'}</h1><p>${where}</p>${pad.connected ? '<p class="padline">Press Options or ✕ to resume</p>' : ''}<div class="row"><button class="go" data-act="resume">${NET.on ? 'Play' : 'Resume'}</button>${NET.dm ? '<button class="alt" data-act="weapons">Weapons</button>' : ''}<button class="alt" data-act="menu">${NET.on ? 'Leave game' : 'Main menu'}</button></div>${NET.dm ? '<div class="bots"></div>' : ''}${LOOK_HTML}<div class="plan gfx"></div><p>Switch character (your special starts again from zero):</p><div class="chars" id="chars"></div>${NET.on ? '<div class="maps" id="maps"></div><p id="mapnote"></p>' : ''}${NET.dm && pad.connected ? dmPadHtml() : ''}`; drawChars(); drawMaps(); syncLook(); drawBots(); drawGfx();
 }
 function mainMenu() {
   if (NET.on) leaveGame(); else resetGame();
-  state.running = false; ui.card.innerHTML = MENU_HTML; syncLook(); drawChars(); drawMaps(); onPadChange(); drawLobby(true); ui.overlay.classList.remove('hidden');
+  state.running = false; ui.card.innerHTML = MENU_HTML; syncLook(); drawChars(); drawMaps(); drawPlan(); drawGfx(); onPadChange(); drawLobby(true); ui.overlay.classList.remove('hidden');
 }
 function requestLock() {
   initAudio(); if (actx && actx.state === 'suspended') actx.resume();
-  if (!NET.on && (state.over || state.wave === 0)) resetGame();
+  if (!NET.on) return;
   const r = canvas.requestPointerLock && canvas.requestPointerLock();
   if (r && r.catch) r.catch(() => {});
 }
@@ -71,13 +60,13 @@ ui.overlay.addEventListener('click', e => {
   if (e.target.closest('button')) { initAudio(); sfx('ui'); }
   const pick = e.target.closest('[data-char]'); if (pick) { pickChar(+pick.dataset.char); return; }
   const mp = e.target.closest('[data-map]'); if (mp) { pickMap(+mp.dataset.map); return; }
+  const gq = e.target.closest('[data-gfx]'); if (gq) { setGfx(gq.dataset.gfx); return; }
   const b = e.target.closest('[data-act]');
-  if (!b) { if (!state.over && (NET.on || state.wave > 0) && !e.target.closest('#lobby, .look, .bots')) { if (NET.dm && state.dead > 0) openLoadout(); else requestLock(); } return; }   // clicking the backdrop resumes a paused game
+  if (!b) { if (!state.over && NET.on && !e.target.closest('#lobby, .look, .bots, .plan')) { if (NET.dm && state.dead > 0) openLoadout(); else requestLock(); } return; }   // clicking the backdrop resumes a paused game
   const act = b.dataset.act;
   if (act === 'menu') return mainMenu();
-  if (act === 'coop' || act === 'dm') { joinGame(act); if (!NET.on) return; if (act === 'dm') return openLoadout(); }
+  if (act === 'dm') { joinGame('dm'); return openLoadout(); }
   if (act === 'weapons' || (act === 'resume' && NET.dm && state.dead > 0)) return openLoadout();
-  if (act === 'solo' && NET.on) leaveGame();
   requestLock();
 });
 document.addEventListener('pointerlockchange', () => {

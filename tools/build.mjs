@@ -11,12 +11,12 @@ const errors = check();
 if (errors.length) { console.error(errors.join('\n\n')); process.exit(1); }
 
 const p = parts();
-// Light on purpose: control-flow flattening and dead code made the game about 50% slower and the download twice as big.
+// Light on purpose: names are scrambled and comments removed. The string table is off because it turns every property
+// name into a function call while the game runs; flattening and dead code made the game about 50% slower.
 const game = JsObfuscator.obfuscate(p.game, {
   compact: true,
   identifierNamesGenerator: 'mangled',
-  stringArray: true,
-  stringArrayThreshold: 0.75,
+  stringArray: false,
   seed: 1,
 }).getObfuscatedCode().replace(/<\/script/gi, '<\\/script');
 

@@ -37,10 +37,10 @@ let lobbyKey = '';
 function drawLobby(force) {
   const st = $('netstatus'), ps = [...NET.peers.values()].filter(p => !p.bot), ok = NET.status === 'on';
   const key = [NET.status, DX.busy, DX.msg, NET.name, NET.mode, NET.col, hero.ch, curMap, NET.myBy && NET.names[NET.myBy], ...ps.map(p => [p.id, nameOf(p), p.g, p.live, p.col, p.ch, p.mp, p.v, p.told, NET.muted.has(p.id)])].join('|'); if (key === lobbyKey && !force) return; lobbyKey = key;
-  st.textContent = DX.busy || DX.msg ? DX.busy || DX.msg : ok ? (ps.length ? `${ps.length + 1} people here` : 'Send the code to your friends. They open the game, type it and press Join.') : 'Play with friends: start a game and send them the code, or type the code they sent you.';
-  document.querySelectorAll('[data-act=coop]').forEach(b => { b.disabled = !ok; }); $('lobbyin').disabled = !ok; $('lobbysend').disabled = !ok;
+  st.textContent = DX.busy || DX.msg ? DX.busy || DX.msg : ok ? (ps.length ? `${ps.length + 1} people here` : /^http/.test(location.protocol) ? 'Send the link to your friends: it opens the game in this lobby. Press Play whenever you like; they can join a match in progress.' : 'Send the code to your friends. They open the game, type it and press Join.') : 'Play with friends: create a lobby and send them the link or code, or type the code they sent you.';
+  $('lobbyin').disabled = !ok; $('lobbysend').disabled = !ok;
   const ul = $('people'), row = (name, col, what, p) => { const li = document.createElement('li'), i = document.createElement('i'), b = document.createElement('b'), s = document.createElement('span'); i.style.background = hexs(PCOL[col]); b.textContent = name; s.textContent = what; li.append(i, b, s); if (p) { const m = document.createElement('button'); m.type = 'button'; m.textContent = NET.muted.has(p.id) ? 'Unmute' : 'Mute'; m.dataset.mute = p.id; m.setAttribute('aria-label', m.textContent + ' ' + name); li.append(m); } return li; };
-  const what = (g, ch, mp) => CHARS[ch].name + ', ' + (g ? (g === 'coop' ? 'co-op' : 'deathmatch') + ' on ' + MAPS[mp].name : 'in the menu');
+  const what = (g, ch, mp) => CHARS[ch].name + ', ' + (g ? 'playing on ' + MAPS[mp].name : 'in the menu');
   ul.replaceChildren(); if (ok) { ul.append(row(myName() === 'You' ? 'You' : myName() + ' (you)', NET.col, what(NET.mode, hero.ch, curMap))); for (const p of ps) ul.append(row(nameOf(p), p.col, p.heard && p.other ? (p.v < NETV ? 'older version, can’t play with you: ask them to reopen the game' : 'newer version: reopen the game to play together') : (p.live ? what(p.g, p.ch, p.mp) : 'away') + (p.told ? ', can’t see you' : ''), p)); }
   $('nick').placeholder = (NET.myBy && NET.names[NET.myBy]) || 'Your name';
 }

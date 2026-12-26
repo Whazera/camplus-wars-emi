@@ -59,14 +59,16 @@
   <div id="overlay">
     <div class="card" id="card">
       <h1 class="mark" aria-label="Camplus Wars"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="mk"><stop offset=".56" stop-color="#fff0c8"/><stop offset=".68" stop-color="#ff8a3c"/><stop offset=".84" stop-color="#ff3a1c" stop-opacity=".55"/><stop offset="1" stop-color="#ff2a1c" stop-opacity="0"/></radialGradient></defs><circle cx="60" cy="60" r="58" fill="url(#mk)"/><circle cx="60" cy="60" r="33" fill="#07060c"/><g fill="#d8ff3a"><path d="M57 4h6v30l-3 6-3-6zM57 116h6V86l-3-6-3 6zM4 57v6h30l6-3-6-3zM116 57v6H86l-6-3 6-3z"/><circle cx="60" cy="60" r="4"/></g></svg><span class="m1" aria-hidden="true">Camplus</span><span class="m2" aria-hidden="true">Wars</span></h1>
-      <p>Hold the yard against waves of drones, alone or with friends. Choose who you are and where to play:</p>
+      <p>Deathmatch with your friends, with bots, or both. Choose who you are and where to play:</p>
       <div class="chars" id="chars"></div>
       <div class="maps" id="maps"></div>
-      <div class="row"><button class="go" data-act="solo">Play solo</button><button class="alt" data-act="coop" disabled>Online co-op</button><button class="alt" data-act="dm">Deathmatch</button></div>
+      <div class="plan" id="plan"></div>
+      <div class="row"><button class="go" data-act="dm">Play</button></div>
+      <div class="plan gfx"></div>
       <label class="look"><span>Look speed</span><input id="lookin" type="range" min="-1.5" max="3" step="0.05" value="0"><output id="lookout">1.0×</output><small>Mouse or touchpad. While playing, the comma key slows it and the full stop key speeds it up</small></label>
       <div class="tail">
-      <p>Against the drones you start with a pistol and unlock ten weapons, ending with a minigun. In deathmatch you choose a primary and a secondary every time you come back, and you can add bots at three levels, even when you’re on your own. Red drones shoot from range, orange ones run at you.</p>
-      <p>Fight through the warehouse and the apartment block, up on the roofs, across the skybridge and down in the canal. Drones drop medkits: carry up to ten and use one when you need it. Grenades clear crowds, and smoke hides you. Deathmatch has no grenades or smoke, but a UAV marks every rival on your radar every three seconds.</p>
+      <p>You choose a primary and a secondary weapon every time you come back. The first to the kill target wins the round. A UAV marks every rival on your radar every three seconds.</p>
+      <p>Up to seven bots can play, with or without other people. Add or remove them at any time from the weapon screen or the pause menu.</p>
       <p class="padline" id="padStatus">Have a PS5 controller? Connect it by USB or Bluetooth, then press any button on it.</p>
       <div class="keys" id="keysKb">
         <b>WASD</b><span>Move</span>
@@ -77,32 +79,13 @@
         <b>R</b><span>Reload</span>
         <b>1–9, 0</b><span>Switch weapon</span>
         <b>V</b><span>Knife</span>
-        <b>G</b><span>Throw grenade</span>
         <b>Wheel</b><span>Cycle weapons</span>
-        <b>Q</b><span>Throw smoke</span>
         <b>Right-click</b><span>Aim or scope</span>
         <b>F</b><span>Basic ability</span>
         <b>X</b><span>Special ability</span>
         <b>T</b><span>Chat</span>
         <b>M</b><span>Sound on or off</span>
         <b>, .</b><span>Look slower or faster</span>
-      </div>
-      <div class="keys hide" id="keysPad">
-        <b>Left stick</b><span>Move</span>
-        <b>Right stick</b><span>Aim</span>
-        <b>R2</b><span>Shoot</span>
-        <b>L2</b><span>Aim or scope</span>
-        <b>✕</b><span>Jump</span>
-        <b>□</b><span>Reload</span>
-        <b>D-pad →</b><span>Next weapon</span>
-        <b>D-pad ←</b><span>Previous weapon</span>
-        <b>L1</b><span>Throw grenade</span>
-        <b>R1</b><span>Throw smoke</span>
-        <b>R3</b><span>Crouch (on or off)</span>
-        <b>△</b><span>Use medkit</span>
-        <b>L3</b><span>Basic ability</span>
-        <b>D-pad ↓</b><span>Special ability</span>
-        <b>Options</b><span>Pause</span>
       </div>
       <div id="keysDm"></div>
       <div id="touchNote">This game needs a keyboard and mouse.</div>
@@ -111,8 +94,8 @@
     <section id="lobby" aria-label="Online lobby">
       <div class="lhead"><h2>Lobby <small class="ver">v{{VERSION}}</small></h2></div>
       <p id="netstatus"></p>
-      <div id="dxOut"><button type="button" class="invite" id="dxStart">Start a game</button><form id="dxForm"><input id="dxType" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Friend’s five-letter code"><button class="invite" id="dxJoin">Join</button></form></div>
-      <div id="dxIn" hidden><span>Game code</span><b id="dxCode"></b><button type="button" class="invite" id="dxCopy">Copy code</button><button type="button" class="quiet" id="dxLeave">Leave</button></div>
+      <div id="dxOut"><button type="button" class="invite" id="dxStart">Create a lobby</button><form id="dxForm"><input id="dxType" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Friend’s five-letter code"><button class="invite" id="dxJoin">Join</button></form></div>
+      <div id="dxIn" hidden><span>Lobby code</span><b id="dxCode"></b><button type="button" class="invite" id="dxCopy">Copy code</button><button type="button" class="quiet" id="dxLeave">Leave</button></div>
       <ul id="people"></ul>
       <label for="nick">Your name</label>
       <input id="nick" maxlength="16" autocomplete="off" spellcheck="false">

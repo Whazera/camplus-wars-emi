@@ -87,6 +87,6 @@ function hurtPlayer(d, src) {
   if (luckyOn()) { if (state.blockT !== Math.floor(gameT * 8)) { state.blockT = Math.floor(gameT * 8); sfx('clink'); } return; }
   if (ogreOn()) d *= .5; else if (gunner()) d *= GUN_COVER;   // some cover behind the shield
   hurtFrom(src, d); player.hp -= d; state.hurt = 1; sfx('hurt'); rumble(0.6, 0.4, 140); updateHUD();
-  if (player.hp <= 0) { if (NET.on) goDown(); else gameOver(); }
+  if (player.hp <= 0) { goDown(); }
 }
 
