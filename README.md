@@ -17,6 +17,7 @@ You need [Node.js](https://nodejs.org) 22 or newer. Run `npm install` once, then
 |---|---|
 | `npm run dev` | Opens the game at http://localhost:8080 with readable code. Edit a file, reload the page. |
 | `npm run check` | Checks every source file and names the file and line of a mistake. |
+| `npm run pictures` | Photographs heroes, guns and maps for the menus. Run it after changing how one of them looks. Needs Playwright once: `npm install --no-save playwright && npx playwright install chromium`. |
 | `npm run build` | Makes the obfuscated game in `dist/`: `site/` for a website, `camplus-wars.html` as one file to send to a friend. |
 
 | Folder | What it is |
@@ -30,7 +31,10 @@ You need [Node.js](https://nodejs.org) 22 or newer. Run `npm install` once, then
 | `src/js/ui` | HUD, menus, lobby |
 | `src/js/core` | Game state, sound, gamepad, main loop |
 | `src/index.html`, `src/style.css` | The page and its look |
+| `src/assets/pictures` | Menu pictures, made by `npm run pictures` |
 | `version.json` | Version number and notes. Raise the number for every release. |
+
+The build puts only the parts of three.js that the code mentions as `THREE.Something` in the game.
 
 All files in `src/js` share one scope and are joined in the order given by `src/js/order.json`. Add new files to that list.
 

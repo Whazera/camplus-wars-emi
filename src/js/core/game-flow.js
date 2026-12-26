@@ -23,7 +23,7 @@ function checkUnlock() {
 }
 function resetGame() {
   for (const e of enemies) if (!e.isPlayer) scene.remove(e.g); enemies.length = 0;
-  for (const p of pickups) scene.remove(p.m); pickups.length = 0;
+  pickups.length = 0; drawPickups();
   for (const t of throwables) scene.remove(t.m); throwables.length = 0;
   for (const p of projectiles) { p.alive = false; p.m.visible = false; }
   for (const r of rockets) { r.alive = false; r.m.visible = false; }

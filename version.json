@@ -1,4 +1,4 @@
 {
-  "version": 38,
-  "notes": "Deathmatch only, with a lobby to share. Choose your bots in the menu. New graphics setting, Light by default."
+  "version": 39,
+  "notes": "Runs faster on every graphics level, opens sooner and downloads less. The picture gets sharper again by itself when the computer keeps up."
 }

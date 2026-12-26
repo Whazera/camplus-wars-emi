@@ -103,7 +103,7 @@ function damageEnemy(e, dmg, head, quiet, by) {
 }
 function dropPickup(kind, x, y, z) {
   const y0 = Math.max(-3, surfaceAt(x, z, y, 0.3));
-  const m = new THREE.Mesh(PICK[kind].geo, PICK[kind].mat); m.position.set(x, y0 + 0.5, z); scene.add(m);
+  const m = new THREE.Object3D(); m.position.set(x, y0 + 0.5, z);
   pickups.push({ m, kind, t: Math.random() * 6, y0 });
 }
 // the browser that runs the drones rolls the drop; online, everyone gets their own copy of it

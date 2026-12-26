@@ -87,7 +87,6 @@ function loop(now) {
 {
   const warm = new THREE.Group(); warm.visible = false;
   for (const t in EN_GEO) warm.add(new THREE.Mesh(EN_GEO[t].body, droneMat()));
-  for (const k in PICK) warm.add(new THREE.Mesh(PICK[k].geo, PICK[k].mat));
   scene.add(warm);
 }
 // Shaders are prepared a few at a time, so the menu answers at once and never freezes: first the ones in view, which the
@@ -106,4 +105,6 @@ function warmSome(ms) {
 }
 storeMap(0); mmBase = saved[0].mini; drawChars(); drawAbil(); drawMaps(); buildLoadout(); if (hero.map) { setMap(hero.map); player.pos.x = cc(SPAWN.x); player.pos.z = cc(SPAWN.z); }
 warmUp(scene);
+// Waking a computer or phone can wipe the graphics card's memory, with everything painted into it. Starting over is quick, and the room code in the address leads back to the same lobby.
+canvas.addEventListener('webglcontextrestored', () => location.reload());
 requestAnimationFrame(loop);

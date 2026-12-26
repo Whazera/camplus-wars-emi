@@ -330,9 +330,10 @@ function update(dt) {
       if (k.kind === 'medkit' && state.med < MAX_MED) { state.med++; took = true; }
       if (k.kind === 'grenade' && state.gren < MAX_GREN) { state.gren++; took = true; }
       if (k.kind === 'smoke' && state.smoke < MAX_SMOKE) { state.smoke++; took = true; }
-      if (took) { sfx('pick'); scene.remove(k.m); pickups.splice(i, 1); updateHUD(); }
+      if (took) { sfx('pick'); pickups.splice(i, 1); updateHUD(); }
     }
   }
+  drawPickups();
 
   // sparks
   for (const s of sparks) {

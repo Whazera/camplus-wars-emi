@@ -113,6 +113,11 @@ const PICK = {
   grenade: { c: 0xff7a20, geo: new THREE.IcosahedronGeometry(0.23, 1), mat: unlit(grenMat) },
   smoke:   { c: 0x2ff0dc, geo: new THREE.CylinderGeometry(0.16, 0.16, 0.42, 10), mat: unlit(smokeCanMat) }
 };
-const pickups = [];
+const pickups = [], PICK_MAX = 128;
+// a long round leaves dozens of them on the ground: each kind is one draw, however many there are
+for (const k in PICK) { const P = PICK[k].pool = new THREE.InstancedMesh(PICK[k].geo, PICK[k].mat, PICK_MAX); P.count = 0; P.frustumCulled = false; P.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(P); }
+function drawPickups() {
+  for (const k in PICK) { let n = 0; for (const p of pickups) if (p.kind === k && n < PICK_MAX) { p.m.updateMatrix(); PICK[k].pool.setMatrixAt(n++, p.m.matrix); } sendItems(PICK[k].pool, n); }
+}
 const MAX_GREN = 5, MAX_SMOKE = 3, MAX_MED = 10, MED_HEAL = 35, MED_TIME = 0.9;
 
