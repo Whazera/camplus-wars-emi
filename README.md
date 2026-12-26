@@ -4,19 +4,37 @@ A browser FPS to play with friends, over direct connections between your compute
 
 ## Play
 
-1. Download [`Camplus Wars.html`](Camplus%20Wars.html) (open it, then use the download button at the top right).
-2. Double-click it. Chrome or Edge work best.
-3. One player presses **Start a game** and sends the five-letter code to the others, who type it and press **Join**.
+1. Open the game in Chrome or Edge, on a computer.
+2. One player presses **Start a game** and sends the code or link to the others, who press **Join**.
 
-The file always starts the newest version of the game. Keep it: there is nothing to download again by hand.
+Everyone needs the same version.
 
-## What is in here
+## Working on the game
 
-| File | What it is |
+You need [Node.js](https://nodejs.org) 22 or newer. Run `npm install` once, then:
+
+| Command | What it does |
 |---|---|
-| `Camplus Wars.html` | The launcher players keep. It looks here for a newer version each time it opens. |
-| `index.html` | The game itself, in one file. |
-| `version.json` | The current version number and the size of `index.html`. Change both files together. |
+| `npm run dev` | Opens the game at http://localhost:8080 with readable code. Edit a file, reload the page. |
+| `npm run check` | Checks every source file and names the file and line of a mistake. |
+| `npm run build` | Makes the obfuscated game in `dist/`: `site/` for a website, `camplus-wars.html` as one file to send to a friend. |
+
+| Folder | What it is |
+|---|---|
+| `src/js/world` | The first map, physics, routes for drones and bots |
+| `src/js/maps` | The other maps |
+| `src/js/graphics` | Rendering, sky, weather, effects |
+| `src/js/characters` | Characters and their abilities |
+| `src/js/combat` | Weapons, shooting, gadgets, enemies |
+| `src/js/network` | Direct connections, online play, bots |
+| `src/js/ui` | HUD, menus, lobby |
+| `src/js/core` | Game state, sound, gamepad, main loop |
+| `src/index.html`, `src/style.css` | The page and its look |
+| `version.json` | Version number and notes. Raise the number for every release. |
+
+All files in `src/js` share one scope and are joined in the order given by `src/js/order.json`. Add new files to that list.
+
+`Camplus Wars.html` is the launcher of the original project: it downloads the game from `pasqnettis/camplus-wars`, not from here.
 
 Players' computers can see each other's IP address, so share a room code only with people you trust.
 
