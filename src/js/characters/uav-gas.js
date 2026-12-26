@@ -20,7 +20,7 @@ const GAS_PUFFS = 84, puffPos = (() => { const o = [], a = new Float32Array(GAS_
 const gasCoreGeo = new THREE.IcosahedronGeometry(1, 3), gasPuffGeo = new THREE.InstancedBufferGeometry(); { const q = new THREE.PlaneGeometry(2, 2); gasPuffGeo.setIndex(q.index); gasPuffGeo.setAttribute('position', q.attributes.position); gasPuffGeo.setAttribute('pp', new THREE.InstancedBufferAttribute(puffPos, 4)); gasPuffGeo.instanceCount = GAS_PUFFS; }
 const GAS_COL = 'const vec3 GL=vec3(.50,.50,.19), GD=vec3(.12,.135,.035);';
 const fogCores = clouds.map((c, i) => {
-  const g = new THREE.Group(), un = { t: { value: 0 }, f: { value: 1 }, sd: { value: i * 3.7 }, R: { value: new THREE.Vector3(1, 1, 1) } };
+  const g = new THREE.Group(), un = { tN: U.tN, t: { value: 0 }, f: { value: 1 }, sd: { value: i * 3.7 }, R: { value: new THREE.Vector3(1, 1, 1) } };
   const core = new THREE.Mesh(gasCoreGeo, new THREE.ShaderMaterial({ uniforms: un, vertexShader: 'uniform vec3 R; varying vec3 q; void main(){ q=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position*R*.84,1.); }',
     fragmentShader: GL_NOISE + GAS_COL + 'uniform float t; uniform float f; uniform float sd; varying vec3 q; void main(){ float n=fbm(vec2(atan(q.z,q.x)*2.+sd,q.y*2.5-t*.3)); if(f<1.&&n>f*1.1) discard; gl_FragColor=vec4(mix(GD,GL,clamp(.2+q.y*.35+n*.5,0.,1.)),1.); }' }));
   const puffs = new THREE.Mesh(gasPuffGeo, new THREE.ShaderMaterial({ uniforms: un, transparent: true, depthWrite: false,
@@ -28,7 +28,7 @@ const fogCores = clouds.map((c, i) => {
     fragmentShader: GL_NOISE + GAS_COL + 'uniform float t; uniform float f; varying vec2 p; varying float s1; varying float up; varying float nr; void main(){ float r=length(p); if(r>1.) discard; vec2 w=vec2(fbm(p*1.6+s1+vec2(0.,-t*.25)),fbm(p*1.6-s1+vec2(t*.2,3.))); float n=fbm(p*1.35+w*1.1+s1); float d=1.-r+(n-.48)*.8; float a=smoothstep(.03,.46,d)*smoothstep(1.,.82,r)*f*nr; vec3 N=vec3(p+(w-.47)*.6,sqrt(max(0.,1.-r*r))); float l=clamp(.42+dot(normalize(N),vec3(-.25,.72,.35))*.42+up*.2+(n-.47)*.75,0.,1.); gl_FragColor=vec4(mix(GD,GL,l),a); }' }));
   core.frustumCulled = puffs.frustumCulled = false; puffs.renderOrder = 3; g.add(core, puffs); g.visible = false; g.userData.u = un; scene.add(g); return g;
 });
-const fogIn = new THREE.Mesh(new THREE.SphereGeometry(1.15, 24, 16), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, uniforms: { t: { value: 0 }, a: { value: 0 } },
+const fogIn = new THREE.Mesh(new THREE.SphereGeometry(1.15, 24, 16), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, uniforms: { tN: U.tN, t: { value: 0 }, a: { value: 0 } },
   vertexShader: 'varying vec3 q; void main(){ q=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
   fragmentShader: GL_NOISE + GAS_COL + 'uniform float t; uniform float a; varying vec3 q; void main(){ vec3 d=normalize(q); vec2 w=vec2(fbm(d.xy*2.2+vec2(d.z*1.5,-t*.3)),fbm(d.zy*2.2+vec2(t*.25,d.x*1.5+4.))); float n=fbm(d.xy*3.+w*2.2+d.z*2.); gl_FragColor=vec4(mix(GD,GL,clamp(n*1.25+d.y*.25-.12,0.,1.))*.85,a); }' }));
 fogIn.visible = false; fogIn.renderOrder = 60; fogIn.frustumCulled = false; scene.add(fogIn); NOMIRROR.push(fogIn);

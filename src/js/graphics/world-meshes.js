@@ -37,22 +37,25 @@ scene.add(...ROOTS);
 const GL_GI = `uniform sampler2D tGI;
 vec3 bounce(vec3 w, vec3 n){ vec2 q=(w.xz+n.xz*.8)/${(W * CELL).toFixed(1)}; float up=(n.y>.5&&w.y>1.3)?.2:1.; return texture2D(tGI,vec2(q.x,1.-q.y)).rgb*(1.-smoothstep(.5,9.,w.y))*up; }
 `;
+// the relief: three's own bump mapping, fed by the lean stored in the detail texture instead of three height reads
+const GL_RELIEF = THREE.ShaderChunk.bumpmap_pars_fragment.replace(/vec2 dHdxy_fwd\(\) \{[\s\S]*?\n\t\}/, `uniform vec2 dtS;
+  vec2 lean(vec2 t) { t = (t - 128. / 255.) * dtS * bumpScale; return vec2(dot(t, dFdx(vUv)), dot(t, dFdy(vUv))); }`);
 const GL_WET = GL_NOISE + `
 uniform sampler2D tRef; uniform sampler2D tTop; uniform mat4 uRefM; uniform float uRefOn; uniform float uT; uniform float uWet;
 vec2 drops(vec2 p, float t){ vec2 i=floor(p), f=fract(p)-.5; float h=h21(i); vec2 o=(vec2(h,fract(h*37.))-.5)*.5; vec2 d=f-o; float l=length(d), k=fract(t+h), r=k*.42; return d/(l+1e-3)*sin((l-r)*46.)*smoothstep(.07,0.,abs(l-r))*(1.-k); }
 `;
 function worldMat(m) {
   const matCache = matCaches[building]; if (matCache[m]) return matCache[m];
-  const info = MAT_INFO[m], tx = info.tex ? TEX[info.tex] : null;
+  const info = MAT_INFO[m], tx = info.tex ? tex(info.tex) : null;
   const mat = new THREE.MeshStandardMaterial({ map: tx && tx.map, color: info.color || 0xffffff, roughness: info.rough, metalness: info.metal || 0, envMapIntensity: 0.55 });
-  if (tx && info.bump) { mat.bumpMap = tx.bump; mat.bumpScale = info.bump; }
-  if (tx && tx.emis) { mat.emissiveMap = tx.emis; mat.emissive = new THREE.Color(info.glow, info.glow, info.glow); }
+  if (tx) { mat.bumpMap = tx.detail; mat.bumpScale = info.bump; }
+  if (tx && tx.glow) mat.emissive = tx.glow.clone().multiplyScalar(info.glow);
   if (info.lm) { mat.lightMap = lightMap; mat.lightMapIntensity = 2.4; }
   // texture coordinates from world position (so a 9 m wall and a 0.4 m slab share one texel size), plus light-map coordinates on top faces
   const worldUV = tx && !info.boxUV;
   const s = info.tile ? new THREE.Vector2(1 / info.tile[0], 1 / info.tile[1]) : new THREE.Vector2(1, 1), ls = new THREE.Vector2(1 / (W * CELL), 1 / (H * CELL));
   mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, U); sh.uniforms.wuvS = { value: s }; sh.uniforms.lmS = { value: ls };
+    Object.assign(sh.uniforms, U); sh.uniforms.wuvS = { value: s }; if (tx) sh.uniforms.dtS = { value: tx.size }; sh.uniforms.lmS = { value: ls };
     sh.vertexShader = 'uniform vec2 wuvS;\nuniform vec2 lmS;\nvarying vec3 vWp;\nvarying vec3 vWn;\n' + sh.vertexShader.replace('#include <uv2_vertex>', `#include <uv2_vertex>
   {
     vec4 wp = vec4(position, 1.0);
@@ -67,19 +70,22 @@ function worldMat(m) {
     #endif
   }`);
     let f = 'varying vec3 vWp;\nvarying vec3 vWn;\n' + (info.wet ? GL_WET : '') + GL_GI + sh.fragmentShader;
-    if (info.tintGlow) f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor;');
+    if (tx) f = f.replace('#include <bumpmap_pars_fragment>', GL_RELIEF).replace('#include <map_fragment>', '#include <map_fragment>\n vec4 dtl = texture2D(bumpMap, vUv);').replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('dHdxy_fwd()', 'lean(dtl.rg)'))
+      .replace('#include <emissivemap_fragment>', tx.glow ? ` totalEmissiveRadiance *= dtl.b${info.tintGlow ? ' * vColor' : ''};` : '');
     f = f.replace('#include <tonemapping_fragment>', (info.lm ? '' : 'gl_FragColor.rgb += diffuseColor.rgb * bounce(vWp, vWn) * 1.7;\n') + (info.wet ? `
     if (uWet > .5 && abs(vWp.y) < .05 && vWn.y > .5) {
       float roofed = step(.5, texture2D(tTop, vWp.xz / ${(W * CELL).toFixed(1)}).r * 12.);
       vec3 vd = normalize(cameraPosition - vWp);
       float far = smoothstep(26., 6., length(cameraPosition - vWp));
       float pud = smoothstep(.40, .56, fbm(vWp.xz * .17 + 3.1)) * mix(1., .35, roofed);
-      vec2 rip = (drops(vWp.xz * 1.6, uT * 1.1) + drops(vWp.xz * 2.3 + 7.7, uT * 1.4 + .4)) * (1. - roofed) * far;
+      vec2 rip = vec2(0.); if (far > 0. && roofed < .5) rip = (drops(vWp.xz * 1.6, uT * 1.1) + drops(vWp.xz * 2.3 + 7.7, uT * 1.4 + .4)) * far;
+      vec3 rf = vec3(.10, .2, .24);
+      if (uRefOn > .5) {
       vec2 wob = (vec2(vn(vWp.xz * 9.), vn(vWp.xz * 9. + 40.)) - .5) * mix(.035, .004, pud) + rip * .02;
       vec4 rc = uRefM * vec4(vWp, 1.); vec2 ru = rc.xy / rc.w + wob;
       float sp = mix(.05, .006, pud);
-      vec3 rf = (texture2D(tRef, ru).rgb * 2. + texture2D(tRef, ru + vec2(0., sp)).rgb + texture2D(tRef, ru - vec2(0., sp)).rgb + texture2D(tRef, ru + vec2(sp * .25, sp * .5)).rgb + texture2D(tRef, ru - vec2(sp * .25, sp * .5)).rgb) / 6.;
-      rf = mix(vec3(.10, .2, .24), rf, uRefOn);
+      rf = (texture2D(tRef, ru).rgb * 2. + texture2D(tRef, ru + vec2(0., sp)).rgb + texture2D(tRef, ru - vec2(0., sp)).rgb + texture2D(tRef, ru + vec2(sp * .25, sp * .5)).rgb + texture2D(tRef, ru - vec2(sp * .25, sp * .5)).rgb) / 6.;
+      }
       float fr = .1 + .9 * pow(1. - max(vd.y, 0.), 3.);
       gl_FragColor.rgb = gl_FragColor.rgb * mix(.95, .5, pud) + min(rf, vec3(5.)) * fr * mix(.32, .95, pud) + max(rip.x, 0.) * vec3(.1, .16, .17);
     }` : '') + '\n#include <tonemapping_fragment>');
@@ -315,7 +321,7 @@ function buildMeshes(root) {
   for (const L of PLIGHTS) { const pl = new THREE.PointLight(L.x > 60 ? 0xff7a90 : 0x8ff0e0, L.i * 1.5, L.d, 2); pl.position.set(L.x, L.y, L.z); ROOMS.push(pl); scene.add(pl); }
 
   // canal water: reflects the world, with glowing veins drifting through it
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(3 * CELL, 33 * CELL), new THREE.ShaderMaterial({ transparent: true, uniforms: { uT: U.uT, tRef: U.tRef, uRefM: U.uRefM, uRefOn: { value: 1 } },
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(3 * CELL, 33 * CELL), new THREE.ShaderMaterial({ transparent: true, uniforms: { tN: U.tN, uT: U.uT, tRef: U.tRef, uRefM: U.uRefM, uRefOn: { value: 1 } },
     vertexShader: 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
     fragmentShader: GL_NOISE + `uniform float uT; uniform sampler2D tRef; uniform mat4 uRefM; varying vec3 vW;
     void main(){ vec2 p=vW.xz; float a=vn(p*1.7+vec2(0.,uT*.9)), b=vn(p*2.9-vec2(uT*.4,uT*.7)); vec2 n=vec2(a-.5,b-.5);

@@ -81,7 +81,7 @@ for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(rocketGeo, rocketMat); m
 const boomGeo = new THREE.PlaneGeometry(2, 2);
 const booms = [];
 for (let i = 0; i < 8; i++) {
-  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { k: { value: 0 }, sd: { value: i * 7.3 } },
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { tN: U.tN, k: { value: 0 }, sd: { value: i * 7.3 } },
     vertexShader: 'varying vec2 p; void main(){ p=position.xy; float s=length(modelMatrix[0].xyz)*1.35; vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.); c.xy+=position.xy*s; c.z+=min(s*.55,max(0.,-c.z-1.)); gl_Position=projectionMatrix*c; }',
     fragmentShader: GL_NOISE + `uniform float k; uniform float sd; varying vec2 p;
     void main(){ float r=length(p); if(r>1.) discard; vec2 q=p*(2.3-k*.7)+sd; vec2 w=vec2(fbm(q*1.3-vec2(0.,k*1.6)),fbm(q*1.3+9.2+vec2(k,0.)));

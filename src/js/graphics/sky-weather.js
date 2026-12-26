@@ -1,5 +1,5 @@
 // --- sky: a black sun over a burning horizon, storm clouds, a ringed planet opposite, aurora overhead
-const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { uT: U.uT, uFlash: U.uFlash, uDay: { value: 0 }, uBoom: U.uBoom },
+const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { tN: U.tN, uT: U.uT, uFlash: U.uFlash, uDay: { value: 0 }, uBoom: U.uBoom },
   vertexShader: 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position.z=gl_Position.w*.999999; }',
   fragmentShader: GL_NOISE + GL_HOR + `uniform float uT; uniform float uFlash; uniform float uDay; uniform float uBoom; varying vec3 vD;
   // golden hour in the desert, with a mushroom cloud that never comes down
@@ -76,9 +76,16 @@ const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: fals
     #include <encodings_fragment>
   }` });
 const skyGroup = new THREE.Group();
+// three.js packs the blurred sky in a format the graphics card cannot blend, so every pixel of every wall reads it twelve
+// times. Unpacked once here into plain half floats, three reads give the same colour.
+function smoothEnv(rt) {
+  if (!renderer.capabilities.isWebGL2) return rt.texture;
+  const t = bake(rt.width, rt.height, 'uniform sampler2D t; void main(){ vec4 c=texture2D(t,vU); gl_FragColor=vec4(c.rgb*exp2(c.a*255.-128.),1.); }', { t: { value: rt.texture } }, {});
+  t.mapping = THREE.CubeUVReflectionMapping; rt.dispose(); return t;
+}
 function skyEnv(day) {
   const es = new THREE.Scene(), g = new THREE.SphereGeometry(50, 32, 16), was = skyMat.uniforms.uDay.value; es.add(new THREE.Mesh(g, skyMat)); skyMat.uniforms.uDay.value = day;
-  const pm = new THREE.PMREMGenerator(renderer), t = pm.fromScene(es, 0.03, 0.1, 100).texture; pm.dispose(); g.dispose(); skyMat.uniforms.uDay.value = was; return t;
+  const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromScene(es, 0.03, 0.1, 100); pm.dispose(); g.dispose(); skyMat.uniforms.uDay.value = was; return smoothEnv(rt);
 }
 {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(110, 32, 16), skyMat);
