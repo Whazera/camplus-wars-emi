@@ -22,7 +22,7 @@ const game = JsObfuscator.obfuscate(p.game, {
 
 const dist = path.join(ROOT, 'dist');
 fs.rmSync(dist, { recursive: true, force: true });
-fs.mkdirSync(path.join(dist, 'site'), { recursive: true });
+fs.mkdirSync(path.join(dist, 'site/pictures'), { recursive: true });
 for (const [name, data] of Object.entries(siteFiles(p, game))) fs.writeFileSync(path.join(dist, 'site', name), data);
 fs.writeFileSync(path.join(dist, 'camplus-wars.html'), singleFile(p, game));
 console.log(`Version ${p.version.version} is ready in dist/`);

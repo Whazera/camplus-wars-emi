@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "node tools/dev.mjs",
     "build": "node tools/build.mjs",
-    "check": "node tools/check.mjs"
+    "check": "node tools/check.mjs",
+    "pictures": "node tools/pictures.mjs"
   },
   "devDependencies": {
     "javascript-obfuscator": "5.12.3"

@@ -6,6 +6,8 @@
 const DIRECT = (() => {
   const OPTS = window.PEER_OPTS || {}, ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ', PRE = 'camplus-wars-';
   const ICE = OPTS.config || { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }] };
+  // the library that makes the introductions is only needed to play online, so on the website it starts at the first lobby
+  let lib = null; const getPeer = () => window.Peer ? Promise.resolve() : (lib ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = window.PEER_SRC; s.onload = ok; s.onerror = () => { lib = null; s.remove(); no({ type: 'network' }); }; document.head.append(s); }));
   const mkPeer = id => id ? new Peer(id, { ...OPTS, config: ICE, debug: 0 }) : new Peer({ ...OPTS, config: ICE, debug: 0 });
   const LINK = { reliable: false, serialization: 'json' };   // unordered, so one lost packet never holds up the newer ones
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -13,7 +15,7 @@ const DIRECT = (() => {
     constructor(code) { this.code = code; this.me = ''; this.mine = {}; this.n = 0; this.links = new Map(); this.others = new Map(); this.want = new Map(); this.door = null; this.closed = false; this.snap = null; this.onState = () => {}; this.onEnd = () => {}; }
     static code() { const b = crypto.getRandomValues(new Uint8Array(5)); return [...b].map(v => ALPHA[v % ALPHA.length]).join(''); }
     async open() {
-      this.peer = mkPeer();
+      await getPeer(); this.peer = mkPeer();
       this.me = await new Promise((ok, no) => { const t = setTimeout(() => no({ type: 'network' }), 12000); this.peer.once('open', id => { clearTimeout(t); ok(id); }); this.peer.once('error', e => { clearTimeout(t); no(e); }); });
       this.peer.on('connection', c => this.link(c)); this.peer.on('error', () => {});
       this.peer.on('disconnected', () => { if (!this.closed) setTimeout(() => { try { if (!this.closed && this.peer.disconnected && !this.peer.destroyed) this.peer.reconnect(); } catch (e) {} }, 1500); });   // only the introductions stop; games in progress go on

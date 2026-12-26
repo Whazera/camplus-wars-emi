@@ -4,7 +4,7 @@ import { parts, siteFiles } from './assemble.mjs';
 import { check } from './check.mjs';
 
 const PORT = Number(process.env.PORT) || 8080;
-const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript; charset=utf-8', woff2: 'font/woff2' };
+const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript; charset=utf-8', woff2: 'font/woff2', webp: 'image/webp' };
 
 http.createServer((req, res) => {
   const name = new URL(req.url, 'http://x').pathname.slice(1) || 'index.html';

@@ -15,24 +15,13 @@ const STATS = [   // label, text, size of the bar (bigger is better), tooltip
   ['Spread', g => g.zoom ? 'None' : (Math.atan((g.zoom ? .0008 : g.ads ? g.spread / 2 : g.spread) / 2) * 114.6).toFixed(1) + '°', g => 6 - Math.atan((g.zoom ? .0008 : g.ads ? g.spread / 2 : g.spread) / 2) * 114.6, 'Width of the cone your shots land in, while aiming where the weapon can'],
   ['Recoil', g => g.kick < .008 ? 'Low' : g.kick < .025 ? 'Medium' : g.kick < .045 ? 'High' : 'Heavy', g => .07 - g.kick, 'How hard it kicks'],
   ['Speed', g => Math.round(g.move * 100) + '%', g => g.move - .55, 'How fast you move with it']];
-const gunPics = [];
-function takeGunPics() {
-  const w = 220, h = 70, S = 2, sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 20), rt = new THREE.WebGLRenderTarget(w * S, h * S), buf = new Uint8Array(w * h * S * S * 4); sc.environment = saved[0].env; sc.add(new THREE.HemisphereLight(0xffffff, 0xa09aa0, 1.7)); const k = new THREE.DirectionalLight(0xfff4e6, 2.4); k.position.set(3, 4, 1); sc.add(k);
-  const c0 = renderer.getClearColor(new THREE.Color()), a0 = renderer.getClearAlpha(); renderer.setClearColor(0, 0);
-  for (const i of [...PRIM, ...SECO]) {
-    const g = worldGun(i); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.setScalar(1); if (GUNS[i].twin) { g.children[1].position.set(0, -.03, .3); g.children[0].position.x = 0; } sc.add(g); g.updateMatrixWorld(true);
-    const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), L = Math.max((b.max.z - b.min.z) * 1.06, (b.max.y - b.min.y) * 1.08 * w / h, GUNS[i].twin ? .7 : GUNS[i].slot === 'a' ? .95 : .6); cam.left = -L / 2; cam.right = L / 2; cam.top = L / 2 * h / w; cam.bottom = -cam.top; cam.updateProjectionMatrix(); cam.position.set(5, c.y, c.z); cam.lookAt(0, c.y, c.z);
-    renderer.setRenderTarget(rt); renderer.clear(); renderer.render(sc, cam); renderer.readRenderTargetPixels(rt, 0, 0, w * S, h * S, buf); const big = document.createElement('canvas'), cv = document.createElement('canvas'); big.width = w * S; big.height = h * S; cv.width = w; cv.height = h; big.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(buf), w * S, h * S), 0, 0); const x = cv.getContext('2d'); x.translate(0, h); x.scale(1, -1); x.drawImage(big, 0, 0, w, h); gunPics[i] = cv.toDataURL(); sc.remove(g);
-  }
-  renderer.setRenderTarget(null); renderer.setClearColor(c0, a0); rt.dispose(); buildLoadout();
-}
 function buildLoadout() {
   const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
   const max = STATS.map(s => Math.max(...[...PRIM, ...SECO].map(i => s[2](GUNS[i]))));
   const fill = (el, ids, slot, title, first) => {
     const head = mk('div', 'lhd'); head.append(mk('h3', '', title), ...STATS.map(s => { const q = mk('span', '', s[0]); q.title = s[3]; return q; })); el.replaceChildren(head);
     ids.forEach((i, n) => {
-      const g = GUNS[i], b = mk('button', 'gun'); b.type = 'button'; b.dataset.gun = i; b.dataset.slot = slot; const im = new Image(); im.alt = ''; if (gunPics[i]) im.src = gunPics[i];
+      const g = GUNS[i], b = mk('button', 'gun'); b.type = 'button'; b.dataset.gun = i; b.dataset.slot = slot; const im = picture('gun' + i, true) || new Image();
       const nm = mk('div', 'gname'); const t = mk('strong', '', g.name); const kb = mk('kbd', '', (first + n) % 10); t.prepend(kb); nm.append(t, mk('small', '', g.note)); b.append(im, nm);
       STATS.forEach((s, k) => { const c = mk('span', 'st'); c.dataset.l = s[0]; const v = mk('b', '', s[1](g)), bar = mk('i'), f = mk('u'); f.style.width = Math.max(4, s[2](g) / max[k] * 100) + '%'; if (s[2](g) >= max[k] * .999) c.classList.add('best'); bar.append(f); c.append(v, bar); b.append(c); }); el.append(b);
     });

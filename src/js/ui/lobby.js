@@ -19,7 +19,7 @@ function killFeed(who, wp, victim) {   // each side: [name, colour, is it me]
 const MULTI = ['', '', 'Double kill', 'Triple kill', 'Four in a row', 'Unstoppable']; let multiN = 0, multiT = -99;
 function killPop(p) {
   multiN = gameT - multiT < 4.5 ? multiN + 1 : 1; multiT = gameT; const el = (t, x) => { const e = document.createElement(t); if (x) e.textContent = x; return e; }, d = el('div'), f = el('div'); d.className = 'kp'; f.className = 'face'; f.style.setProperty('--c', hexs(PCOL[p.col]));
-  for (let i = 0; i < 2; i++) { const s = el('span'); if (portraits[p.ch]) { const im = new Image(); im.alt = ''; im.src = portraits[p.ch]; s.append(im); } f.append(s); } f.append(el('i'));
+  for (let i = 0; i < 2; i++) { const s = el('span'); const im = picture('hero' + p.ch); if (im) s.append(im); f.append(s); } f.append(el('i'));
   if (multiN > 1) d.append(el('em', MULTI[Math.min(5, multiN)])); d.append(f, el('b', shortName(p))); $('killpop').replaceChildren(d); d.addEventListener('animationend', e => { if (e.target === d) d.remove(); });
 }
 const meSide = () => [myName(), NET.col, true], side = p => [shortName(p), p.col, false];

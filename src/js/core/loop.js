@@ -88,7 +88,6 @@ function loop(now) {
   for (const k in PICK) warm.add(new THREE.Mesh(PICK[k].geo, PICK[k].mat));
   scene.add(warm);
 }
-storeMap(0); mmBase = saved[0].mini; takePortraits(); drawAbil(); drawMaps(); takeGunPics(); if (hero.map) { setMap(hero.map); player.pos.x = cc(SPAWN.x); player.pos.z = cc(SPAWN.z); }
-setTimeout(() => { if (!state.running) takeMapPics(); }, 900);
+storeMap(0); mmBase = saved[0].mini; drawChars(); drawAbil(); drawMaps(); buildLoadout(); if (hero.map) { setMap(hero.map); player.pos.x = cc(SPAWN.x); player.pos.z = cc(SPAWN.z); }
 setTimeout(() => renderer.compile(scene, camera), 300);
 requestAnimationFrame(loop);

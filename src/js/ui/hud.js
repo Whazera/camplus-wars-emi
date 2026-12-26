@@ -1,5 +1,8 @@
 // ================= UI =================
 const $ = id => document.getElementById(id);
+// heroes, guns and maps are photographed beforehand by "npm run pictures"; the page says where each picture is
+const PICS = window.PICS || {};
+function picture(name, later) { if (!PICS[name]) return null; const m = new Image(); m.alt = ''; if (later) m.loading = 'lazy'; m.decoding = 'sync'; m.src = PICS[name]; return m; }
 const ui = { run: $('runTag'), hp: $('hpNum'), hpfill: $('hpfill'), ammo: $('ammoNum'), mag: $('magNum'), reload: $('reloadTxt'), wname: $('wname'), slots: $('slots'), next: $('nextTxt'), wave: $('waveNum'), score: $('scoreNum'), kills: $('killNum'), fps: $('fps'), vig: $('vignette'), hit: $('hitmark'), banner: $('banner'), overlay: $('overlay'), card: $('card'), scope: $('scope'), cross: $('cross'), gren: $('grenNum'), smoke: $('smokeNum'), gGren: $('gGren'), gSmoke: $('gSmoke'), med: $('medNum'), gMed: $('gMed') };
 let slotKey = '';
 function drawSlots() {
