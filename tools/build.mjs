@@ -1,7 +1,6 @@
 // Makes the files to publish, with the game code obfuscated:
 //   dist/site/              for a website
 //   dist/camplus-wars.html  the same game in one file, to send to a friend
-//   index.html              that same file again: commit it, GitHub Pages shows it
 import fs from 'node:fs';
 import path from 'node:path';
 import JsObfuscator from 'javascript-obfuscator';
@@ -25,7 +24,5 @@ const dist = path.join(ROOT, 'dist');
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(path.join(dist, 'site'), { recursive: true });
 for (const [name, data] of Object.entries(siteFiles(p, game))) fs.writeFileSync(path.join(dist, 'site', name), data);
-const page = singleFile(p, game);
-fs.writeFileSync(path.join(dist, 'camplus-wars.html'), page);
-fs.writeFileSync(path.join(ROOT, 'index.html'), page);
-console.log(`Version ${p.version.version} is ready in index.html and dist/`);
+fs.writeFileSync(path.join(dist, 'camplus-wars.html'), singleFile(p, game));
+console.log(`Version ${p.version.version} is ready in dist/`);

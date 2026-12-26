@@ -29,7 +29,6 @@ You need [Node.js](https://nodejs.org) 22 or newer. Run `npm install` once, then
 | `src/js/network` | Direct connections, online play, bots |
 | `src/js/ui` | HUD, menus, lobby |
 | `src/js/core` | Game state, sound, gamepad, main loop |
-| `index.html` | The finished game, made by `npm run build`. Do not edit it by hand. Commit it with every release: GitHub Pages shows this file. |
 | `src/index.html`, `src/style.css` | The page and its look |
 | `version.json` | Version number and notes. Raise the number for every release. |
 
