@@ -8,10 +8,28 @@ import esbuild from 'esbuild';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
-// heroes, guns and maps, photographed by tools/pictures.mjs
+// What players choose from. Every folder in src/weapons, src/maps and src/characters is found on its own: its name is the id,
+// the file named here says what it is, and any other .js file beside it belongs to it. Names beginning with _ are left out.
+export const KINDS = { weapons: 'weapon.js', maps: 'map.js', characters: 'character.js' };
+export function folders(kind) {
+  const dir = path.join(ROOT, 'src', kind), main = KINDS[kind], all = [];
+  for (const d of fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }) : []) {
+    if (!d.isDirectory() || /^[_.]/.test(d.name)) continue;
+    const folder = `${kind}/${d.name}`, files = fs.readdirSync(path.join(dir, d.name)).sort();
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(d.name)) throw Error(`src/${folder}: use only small letters, numbers and dashes in the name of the folder, for example ${d.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'my-idea'}`);
+    if (!files.includes(main)) throw Error(`src/${folder} needs a file called ${main}`);
+    // the main file goes last, so it can use what the others prepare
+    const code = [...files.filter(f => f.endsWith('.js') && f !== main), main].map(f => `src/${folder}/${f}`), place = /\border:\s*([\d.]+)/.exec(read(code.at(-1)));
+    all.push({ folder, code, place: place ? +place[1] : 1e3, picture: files.includes('picture.webp') ? `src/${folder}/picture.webp` : '' });
+  }
+  return all.sort((a, b) => a.place - b.place || (a.folder < b.folder ? -1 : 1));
+}
+
+// taken by tools/pictures.mjs
 function pictures() {
   const dir = path.join(ROOT, 'src/assets/pictures');
-  return Object.fromEntries((fs.existsSync(dir) ? fs.readdirSync(dir).sort() : []).filter(f => f.endsWith('.webp')).map(f => [f.slice(0, -5), fs.readFileSync(path.join(dir, f))]));
+  return Object.fromEntries([...(fs.existsSync(dir) ? fs.readdirSync(dir).sort() : []).filter(f => f.endsWith('.webp')).map(f => [f.slice(0, -5), fs.readFileSync(path.join(dir, f))]),
+    ...Object.keys(KINDS).flatMap(folders).filter(q => q.picture).map(q => [q.folder, fs.readFileSync(path.join(ROOT, q.picture))])]);
 }
 
 // three.js with only the parts the game mentions as THREE.Something, about two thirds of the whole. A name that three.js
@@ -28,14 +46,23 @@ function three(game) {
 
 // extra: code a tool adds to the game, which may need more of three.js than the game does
 export function parts(extra = '') {
-  const order = JSON.parse(read('src/js/order.json'));
+  const order = JSON.parse(read('src/engine/order.json'));
   const listed = new Set(order);
-  for (const f of fs.readdirSync(path.join(ROOT, 'src/js'), { recursive: true })) {
+  for (const f of fs.readdirSync(path.join(ROOT, 'src/engine'), { recursive: true })) {
     const name = f.split(path.sep).join('/');
-    if (name.endsWith('.js') && !listed.has(name)) throw Error(`src/js/${name} is not listed in src/js/order.json, so it would be left out of the game`);
+    if (name.endsWith('.js') && !listed.has(name)) throw Error(`src/engine/${name} is not listed in src/engine/order.json, so it would be left out of the game`);
   }
-  // every file shares one private scope, in the order given by order.json
-  const game = `\n(() => {\n'use strict';\n${order.map(f => read('src/js/' + f)).join('')}})();\n`;
+  // The files of the engine share one private scope, in the order given by order.json, where @weapons and so on stand for all
+  // the folders of that kind. Each folder has a scope of its own inside it: it can use everything in the engine, and whatever
+  // names it makes up can't get in the way of anybody else's.
+  let code = '', line = 5; const where = [], content = crypto.createHash('sha1');
+  const put = text => { code += text; line += text.split('\n').length - 1; }, file = f => { where.push([line, f]); const text = read(f); put(text.endsWith('\n') ? text : text + '\n'); return text; };
+  for (const f of order) {
+    if (f[0] !== '@') file('src/engine/' + f);
+    else for (const q of folders(f.slice(1))) { put(`addFolder('${q.folder}', () => {\n`); for (const c of q.code) content.update(q.folder + file(c)); put('});\n'); }
+  }
+  // two players can only meet if they have the same characters, weapons and maps: they compare this
+  const game = `\n(() => {\n'use strict';\nconst CONTENT = '${content.digest('hex').slice(0, 10)}';\n${code}})();\n`;
   return {
     version: JSON.parse(read('version.json')),
     html: read('src/index.html'),
@@ -44,7 +71,7 @@ export function parts(extra = '') {
     pictures: pictures(),
     three: three(game + extra),
     peer: read('src/lib/peerjs.1.5.5.min.js'),
-    game,
+    game, where,   // where: at which line of the game each file begins
   };
 }
 

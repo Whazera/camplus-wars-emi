@@ -23,19 +23,19 @@ window.takePictures = async () => {
   }
   {
     const w = 330, h = 105, sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 20), k = new THREE.DirectionalLight(0xfff4e6, 2.4); sc.environment = saved[0].env; k.position.set(3, 4, 1); sc.add(new THREE.HemisphereLight(0xffffff, 0xa09aa0, 1.7), k);
-    for (const i of [...PRIM, ...SECO]) {
-      const g = worldGun(i); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.setScalar(1); if (GUNS[i].twin) { g.children[1].position.set(0, -.03, .3); g.children[0].position.x = 0; } sc.add(g); g.updateMatrixWorld(true);
-      const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), L = Math.max((b.max.z - b.min.z) * 1.06, (b.max.y - b.min.y) * 1.08 * w / h, GUNS[i].twin ? .7 : GUNS[i].slot === 'a' ? .95 : .6);
-      cam.left = -L / 2; cam.right = L / 2; cam.top = L / 2 * h / w; cam.bottom = -cam.top; cam.updateProjectionMatrix(); cam.position.set(5, c.y, c.z); cam.lookAt(0, c.y, c.z); await shoot('gun' + i, sc, cam, w, h, false, .86); sc.remove(g);
+    for (const wp of GUNS) {
+      if (wp.slot !== 'primary' && wp.slot !== 'secondary') continue;   // only what you can choose has a button
+      const g = worldGun(wp.id); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.scale.setScalar(1); if (wp.photo) wp.photo(g); sc.add(g); g.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), L = Math.max((b.max.z - b.min.z) * 1.06, (b.max.y - b.min.y) * 1.08 * w / h, wp.photoSize || (wp.slot === 'primary' ? .95 : .6));
+      cam.left = -L / 2; cam.right = L / 2; cam.top = L / 2 * h / w; cam.bottom = -cam.top; cam.updateProjectionMatrix(); cam.position.set(5, c.y, c.z); cam.lookAt(0, c.y, c.z); await shoot(wp.folder, sc, cam, w, h, false, .86); sc.remove(g);
     }
   }
   renderer.setClearColor(was, wasA);
   // the maps, from their best side
   {
-    const w = 480, h = 200, cam = new THREE.PerspectiveCamera(58, w / h, .1, 200), VIEW = [[82, 9, 46, -.08, 2.05], [38, 11, 88, -.2, -.7], [32, 6, 84, -.06, -.72], [20, 9, 84, -.12, -.92], [43, 9, 90, -.24, -.72], [20, 10, 86, -.2, -.98]]; cam.rotation.order = 'YXZ';
-    U.uRefOn.value = 0; gunModels.forEach(m => { m.visible = false; });
-    for (let i = 0; i < MAPS.length; i++) {
-      const [x, y, z, a, b] = VIEW[i] || VIEW[0]; setMap(i); cam.position.set(x, y, z); cam.rotation.set(a, b, 0); skyGroup.position.set(x, 0, z); updateSun(60, 60); renderer.shadowMap.needsUpdate = true; await shoot('map' + i, scene, cam, w, h, true, .8);
+    const w = 480, h = 200, cam = new THREE.PerspectiveCamera(58, w / h, .1, 200); cam.rotation.order = 'YXZ'; gunModels.forEach(m => { m.visible = false; });
+    for (const D of MAPS) {
+      const [x, y, z, a, b] = D.photo; setMap(MAPS.indexOf(D)); U.uRefOn.value = 0; cam.position.set(x, y, z); cam.rotation.set(a, b, 0); skyGroup.position.set(x, 0, z); updateSun(60, 60); renderer.shadowMap.needsUpdate = true; await shoot(D.folder, scene, cam, w, h, true, .8);
     }
   }
   return out;

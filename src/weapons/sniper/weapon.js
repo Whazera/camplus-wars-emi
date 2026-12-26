@@ -1,0 +1,30 @@
+weapon({
+  order: 4, name: 'Sniper', slot: 'primary', note: 'Scoped, one head shot kills',
+  dmg: 88, head: 2.5, fall: [120, 120, 1], pierce: 2,
+  mag: 5, reload: 2.8, rate: 1.15, auto: false,
+  spread: .16, kick: .06, zoom: true, move: .92,
+  pve: 2.2, unlock: 112,
+  col: 0x5cff9a, snd: [4200, 1050, .22, 110, .85, 1], base: [.2, -.2, -.42], muzzleZ: -1, hands: [.16, [0, -.06, -.3]],
+  model: g => solidGun(g, [
+    cube(.06, .08, .5, 0, -.012, .02, 0x5f6b4a),
+    cube(.052, .05, .26, 0, -.02, -.34, 0x5f6b4a),
+    tube(.026, .3, 0, .03, .02, BLACK),
+    tube(.015, .62, 0, .026, -.56, BLACK),
+    tube(.026, .1, 0, .026, -.91, STEEL),
+    tube(.03, .2, 0, .108, .0, BLACK, .03, 12),
+    tube(.042, .08, 0, .108, -.13, BLACK, .034, 12),
+    tube(.03, .06, 0, .108, .13, BLACK, .038, 12),
+    tube(.034, .004, 0, .108, -.171, 0x3b7fa8, .034, 12),
+    cube(.02, .04, .03, 0, .072, -.06, STEEL),
+    cube(.02, .04, .03, 0, .072, .07, STEEL),
+    tube(.008, .06, .045, .03, .1, SILVER),
+    [new THREE.SphereGeometry(.016, 8, 6), [.075, .02, .12], [0, 0, 0], 1, SILVER, 0],
+    cube(.04, .08, .08, 0, -.085, -.06, BLACK),
+    cube(.045, .12, .052, 0, -.105, .16, 0x5f6b4a, .3),
+    cube(.05, .1, .26, 0, -.05, .36, 0x5f6b4a),
+    cube(.044, .03, .16, 0, .015, .35, BLACK),
+    cube(.054, .13, .022, 0, -.05, .5, BLACK),
+    cube(.01, .1, .012, -.03, -.1, -.42, STEEL, .5),
+    cube(.01, .1, .012, .03, -.1, -.42, STEEL, .5)
+  ])
+});

@@ -117,7 +117,7 @@
 
 {{WHERE}}<script>
   // the last map you chose, out of focus, on screen before the game itself has arrived
-  { let i = 0; try { i = localStorage.getItem('duskyard-map') || 0; } catch (e) {} document.getElementById('backdrop').src = PICS['map' + i] || PICS.map0; }
+  { const all = Object.keys(PICS).filter(k => k.startsWith('maps/')); let k = ''; try { const id = localStorage.getItem('camplus-map'); k = id !== null ? 'maps/' + id : all[localStorage.getItem('duskyard-map') || 0]; } catch (e) {} document.getElementById('backdrop').src = PICS[k] || PICS[all[0]] || ''; }
 </script>
 {{SCRIPTS}}</body>
 </html>
