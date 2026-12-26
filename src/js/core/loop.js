@@ -1,25 +1,27 @@
 // ================= Loop =================
+// Behind the menu stands the chosen map, drawn once and left alone, so the graphics card rests. It costs no download, and it is
+// the same map you are about to play. Clicking through the maps builds nothing: only one you stay on for a moment is built, once
+const still = { map: -1, at: -1, t: 0, n: 0 }, STILLS = [[82, 7.4, 52, .03, 2.007], [39, 9.6, 90, -.03, -.68], [30.5, 5.4, 84.7, .02, -.98], [17, 7.4, 88, -.03, -1.2], [44, 8.6, 91.5, -.1, -.8], [20, 9, 89.5, -.12, -1.2]];
+function menuStill(dt) {
+  const i = hero.map; if (i === still.map) { if (warming.list.length) warmSome(8); return; }
+  if (i !== still.at) { still.at = i; still.t = .4; }
+  if (!saved[i]) { showPhoto(i); if ((still.t -= dt) > 0) return; }
+  setMap(i); if (warming.list.length > warming.unseen) { warmSome(24); return; }
+  const [x, y, z, a, b] = STILLS[i], wide = Math.min(1, Math.max(0, camera.aspect - .6)); camera.position.set(x, y, z); camera.rotation.set(a, b + (i ? .42 : .5) * wide, 0); camera.fov = BASE_FOV; camera.updateProjectionMatrix(); gunModels[state.cur].visible = false;
+  for (const s of sparks) { s.life = 0; s.m.visible = false; } drawFx(9); shocks.length = 0; boomLight.intensity = post.hurt = post.speed = 0;   // nothing left hanging from the match you just left
+  animate(); drawFrame(dt); if (++still.n > 1) { still.n = 0; still.map = i; canvas.className = 'on'; showPhoto(-1); }   // twice: shadows are drawn every other frame
+}
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w || !h) return;
   const world = Math.max(.4, baseDpr() * renderScale), out = post.ok ? Math.max(world, dprFor(2, GFX_LEVELS[gfx].out)) : world;
   renderer.setPixelRatio(out); renderer.setSize(w, h, false); post.size(Math.round(w * world), Math.round(h * world));
-  camera.aspect = w / h; camera.updateProjectionMatrix();
+  camera.aspect = w / h; camera.updateProjectionMatrix(); still.map = -1;
 }
 window.addEventListener('resize', resize);
 resize();
 equip(state.arms[0], true);
 
-// the menu backdrop: a slow drift over the yard with the eclipse on the right
-function attract(t) {
-  if (curMap > 3) { const wide = Math.min(1, Math.max(0, camera.aspect - .6)), a = CALM ? 0 : 1, V = curMap === 4 ? [44, 8.6, 90, -.1, -.8] : [20, 9, 88, -.12, -1.2]; camera.position.set(V[0] + Math.sin(t * .09) * 2.5 * a, V[1] + Math.sin(t * .13) * .6 * a, V[2] + Math.cos(t * .08) * 1.5 * a); camera.rotation.set(V[3] + Math.sin(t * .11) * .02 * a, V[4] + .42 * wide + Math.sin(t * .07) * .06 * a, 0); return; }
-  if (curMap === 3) { const wide = Math.min(1, Math.max(0, camera.aspect - .6)), a = CALM ? 0 : 1; camera.position.set(17 + Math.sin(t * .09) * 3 * a, 7.4 + Math.sin(t * .4) * .35 * a, 86 + Math.cos(t * .08) * 2 * a); camera.rotation.set(-.03 + Math.sin(t * .37) * .012 * a, -1.2 + .42 * wide + Math.sin(t * .07) * .05 * a, Math.sin(t * .33) * .012 * a); return; }
-  if (curMap === 2) { const wide = Math.min(1, Math.max(0, camera.aspect - .6)), a = CALM ? 0 : 1; camera.position.set(30.5 + Math.sin(t * .09) * 2 * a, 5.4 + Math.sin(t * .13) * .6 * a, 83.5 + Math.cos(t * .08) * 1.2 * a); camera.rotation.set(.02 + Math.sin(t * .11) * .02 * a, -.98 + .42 * wide + Math.sin(t * .07) * .06 * a, 0); return; }
-  if (curMap === 1) { const wide = Math.min(1, Math.max(0, camera.aspect - .6)), a = CALM ? 0 : 1; camera.position.set(39 + Math.sin(t * .09) * 3 * a, 9.6 + Math.sin(t * .13) * a, 88 + Math.cos(t * .08) * 2 * a); camera.rotation.set(-.03 + Math.sin(t * .11) * .02 * a, -.68 + .42 * wide + Math.sin(t * .07) * .06 * a, 0); return; }
-  const wide = Math.min(1, Math.max(0, camera.aspect - .6)), a = CALM ? 0 : 1;
-  camera.position.set(82 + Math.sin(t * .09) * 5 * a, 7.4 + Math.sin(t * .13) * .9 * a, 49.5 + Math.cos(t * .08) * 2.5 * a);
-  camera.rotation.set(.03 + Math.sin(t * .11) * .02 * a, 2.007 + .5 * wide + Math.sin(t * .07) * .07 * a, 0);
-}
 // when frames run slow, give things up in this order; nothing here changes how the game plays
 const STEPS = [
   () => { renderScale = .85; }, () => { smoothOn = false; }, () => { renderScale = .7; }, () => { mirrorOn = false; }, () => { renderScale = .58; }, () => { raysOn = false; shadowsOn = false; sun.castShadow = false; }, () => { renderScale = .45; }];
@@ -60,8 +62,10 @@ function tick(dt) {
   clock += dt; U.uT.value = clock;
   if (!CALM) { const s = Math.sin(clock * .37) * Math.sin(clock * .91 + 2); U.uFlash.value = Math.max(0, s - .72) * 5 * (.5 + .5 * Math.sin(clock * 9)); }
   netTick(dt);
-  if (state.running || NET.on) update(dt);
-  else if (state.wave === 0) { attract(clock); gunModels[state.cur].visible = false; }
+  update(dt);
+  animate();
+}
+function animate() {
   for (const f of ANIM) f(clock);
   skyGroup.position.set(camera.position.x, 0, camera.position.z);
   updateSun(camera.position.x, camera.position.z);
@@ -71,10 +75,12 @@ function loop(now) {
   if (now - last > 1000) { frames = fpsT = 0; prev = 0; quality.calm = Math.max(quality.calm, 1); }   // a pause (another tab, a new map) says nothing about speed
   look.ms = now - last; const dt = Math.min(0.05, Math.max(0, now - last) / 1000); last = now;
   pollPad(dt);
+  if (!NET.on) { netTick(dt); menuStill(dt); quality.calm = Math.max(quality.calm, 1.5); prev = 0; frames = fpsT = 0; return; }
+  still.map = -1;
   tick(dt);
   if (warming.list.length) { const wait = !state.running && warming.list.length > warming.unseen; warmSome(wait ? 24 : 5); if (wait) { prev = 0; frames = fpsT = 0; return; } }
   if (!canvas.className) canvas.className = 'on';
-  drawFrame(dt);
+  drawFrame(dt); showPhoto(-1);
   frames++; fpsT += prev ? (now - prev) / 1000 : 0; prev = now;
   mmT -= dt; if (mmT <= 0) { drawMinimap(); mmT = NET.dm && uav.t < 1 ? .033 : .1; }
   if (fpsT >= 1.5) {
@@ -90,8 +96,8 @@ function loop(now) {
   for (const t in EN_GEO) warm.add(new THREE.Mesh(EN_GEO[t].body, droneMat()));
   scene.add(warm);
 }
-// Shaders are prepared a few at a time, so the menu answers at once and never freezes: first the ones in view, which the
-// picture waits for, then the hidden ones (explosions, gas, guns) behind the running backdrop.
+// Shaders are prepared a few at a time, so nothing freezes: first the ones in view, which the first
+// picture of a match waits for, then the hidden ones (explosions, gas, guns). Most of it happens behind the menu.
 const warming = { list: [], unseen: 0, known: new Set() };
 function warmUp(root) {
   const see = [], hide = []; const go = (o, vis) => { vis = vis && o.visible; for (const m of [].concat(o.material || [])) { const k = m.uuid + (o.isInstancedMesh ? 'i' : ''); if (!warming.known.has(k)) { warming.known.add(k); (vis ? see : hide).push(o); } } for (const c of o.children) go(c, vis); };
@@ -104,7 +110,7 @@ function warmSome(ms) {
     for (const m of [].concat(o.material)) for (const x of [m.map, m.bumpMap, m.lightMap]) if (x) renderer.initTexture(x);
   }
 }
-storeMap(0); mmBase = saved[0].mini; drawChars(); drawAbil(); drawMaps(); buildLoadout(); if (hero.map) { setMap(hero.map); player.pos.x = cc(SPAWN.x); player.pos.z = cc(SPAWN.z); }
+storeMap(0); mmBase = saved[0].mini; drawChars(); drawAbil(); drawMaps(); buildLoadout();
 warmUp(scene);
 // Waking a computer or phone can wipe the graphics card's memory, with everything painted into it. Starting over is quick, and the room code in the address leads back to the same lobby.
 canvas.addEventListener('webglcontextrestored', () => location.reload());

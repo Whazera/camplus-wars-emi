@@ -239,7 +239,7 @@ function joinGame(mode) {
 }
 function leaveGame(quiet) {
   if (!NET.on) return; $('killlog').replaceChildren(); botClear(); closeLoadout(); NET.on = false; NET.mode = ''; NET.isHost = false; NET.host = null; NET.evs = []; NET.pend.clear();
-  setMap(hero.map); for (const p of NET.peers.values()) dropBody(p); enemies.splice(0).forEach(e => scene.remove(e.g)); state.dead = 0; resetGame(); NET.sendT = 0; setLabels(); updateHUD(); if (!quiet) $('team').textContent = '';
+  ambience(); for (const p of NET.peers.values()) dropBody(p); enemies.splice(0).forEach(e => scene.remove(e.g)); state.dead = 0; resetGame(); NET.sendT = 0; setLabels(); updateHUD(); if (!quiet) $('team').textContent = '';
 }
 
 // ---- the heartbeat: read everyone, decide who hosts, move bodies, send our own state

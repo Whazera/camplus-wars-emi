@@ -135,11 +135,11 @@ function sound(kind, a) {
 }
 // a quiet bed under everything: rain and a low hum in the yard, warm wind in the desert
 function ambience() {
-  if (!actx || !bus) return; if (amb) { const o = amb; amb = null; o.g.gain.setTargetAtTime(0, actx.currentTime, .3); setTimeout(() => o.n.forEach(x => { try { x.stop(); } catch (e) {} }), 1500); }
+  const at = NET.on ? curMap : hero.map; if (!actx || !bus || (amb && amb.at === at)) return; if (amb) { const o = amb; amb = null; o.g.gain.setTargetAtTime(0, actx.currentTime, .3); setTimeout(() => o.n.forEach(x => { try { x.stop(); } catch (e) {} }), 1500); }
   const g = actx.createGain(), n = []; g.gain.value = 0; g.gain.setTargetAtTime(1, actx.currentTime + .1, .8); g.connect(bus.master);
   const bed = (type, f, q, vol, lfo) => { const s = actx.createBufferSource(), b = actx.createBiquadFilter(), k = actx.createGain(); s.buffer = noiseBuf; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; k.gain.value = vol; s.connect(b); b.connect(k); k.connect(g); s.start(); n.push(s); if (lfo) { const o = actx.createOscillator(), m = actx.createGain(); o.frequency.value = lfo; m.gain.value = vol * .6; o.connect(m); m.connect(k.gain); o.start(); n.push(o); } };
-  if (curMap === 5) { bed('lowpass', 520, .6, .16, .09); bed('bandpass', 1100, 1.6, .035, .23); } else if (curMap === 4) { bed('lowpass', 260, .6, .05, .09); bed('bandpass', 4300, 9, .02, 3.1); bed('bandpass', 1200, .5, .01, .11); } else if (curMap === 3) { bed('lowpass', 420, .5, .09, .13); bed('bandpass', 1500, .4, .02, .19); } else if (curMap === 2) { bed('lowpass', 210, .7, .09, .07); bed('bandpass', 620, .5, .012, .05); } else if (curMap === 1) { bed('lowpass', 340, .6, .07, .11); bed('bandpass', 900, .7, .012, .07); } else { bed('highpass', 3400, .4, .011); bed('bandpass', 1300, .5, .013, .13); bed('lowpass', 95, 1, .1, .06); }
-  amb = { g, n };
+  if (at === 5) { bed('lowpass', 520, .6, .16, .09); bed('bandpass', 1100, 1.6, .035, .23); } else if (at === 4) { bed('lowpass', 260, .6, .05, .09); bed('bandpass', 4300, 9, .02, 3.1); bed('bandpass', 1200, .5, .01, .11); } else if (at === 3) { bed('lowpass', 420, .5, .09, .13); bed('bandpass', 1500, .4, .02, .19); } else if (at === 2) { bed('lowpass', 210, .7, .09, .07); bed('bandpass', 620, .5, .012, .05); } else if (at === 1) { bed('lowpass', 340, .6, .07, .11); bed('bandpass', 900, .7, .012, .07); } else { bed('highpass', 3400, .4, .011); bed('bandpass', 1300, .5, .013, .13); bed('lowpass', 95, 1, .1, .06); }
+  amb = { g, n, at };
 }
 function setMuted(m) { muted = m; if (bus) bus.master.gain.setTargetAtTime(m ? 0 : .85, actx.currentTime, .03); state.note = m ? 'Sound off' : 'Sound on'; state.noteT = 1.2; }
 

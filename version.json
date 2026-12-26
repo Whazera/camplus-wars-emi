@@ -1,4 +1,4 @@
 {
-  "version": 40,
-  "notes": "A much sharper picture on every map: no more film grain, haze or colour fringes, smooth edges on every graphics level, and reflections that no longer blind."
+  "version": 41,
+  "notes": "A cooler, quicker menu: the map behind it is drawn once instead of 60 times a second, and clicking through the maps no longer builds each one."
 }
