@@ -110,10 +110,7 @@ function planeGeo(doors) {
 }
 function dressAirport(root) {
   const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color(), PI = Math.PI, z3 = [0, 0, 0], X = new THREE.BoxGeometry(1, 1, 1), cy = (a, b, h, n = 12) => new THREE.CylinderGeometry(a, b, h, n);
-  for (const lit of [0, 1]) {
-    const L = AIR.deco.filter(d => !!d[7] === !!lit), dm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), lit ? new THREE.MeshBasicMaterial() : new THREE.MeshStandardMaterial({ roughness: .5, envMapIntensity: .6 }), L.length);
-    L.forEach(([a, b, d, e, f, g, h, k], i) => { mtx.compose(p.set((a + e) / 2, (b + f) / 2, (d + g) / 2), q, sc.set(e - a, f - b, g - d)); dm.setMatrixAt(i, mtx); dm.setColorAt(i, lit ? c.setHex(h).multiplyScalar(.7 + k * .6) : c.setHex(h)); }); if (!lit) dm.castShadow = dm.receiveShadow = true; dm.frustumCulled = false; root.add(dm);
-  }
+  decoMesh(root, AIR.deco, .5, .6);
   const put = (g, x, z, r, y = 0) => { const m = new THREE.Mesh(g, propMat); m.position.set(x, y, z); m.rotation.y = r; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; root.add(m); return m; };
   const plane = planeGeo([[48, 50, -1], [58, 60, -1], [58, 60, 1], [70, 72, 1]]); put(plane, 0, 0, 0);
   put(vehicleGeo.truck(0xffc629), 41, 81, PI / 2);
