@@ -1,4 +1,4 @@
 {
-  "version": 41,
-  "notes": "A cooler, quicker menu: the map behind it is drawn once instead of 60 times a second, and clicking through the maps no longer builds each one."
+  "version": 42,
+  "notes": "Every character, weapon and map is a folder of its own: copying one is enough to add another, without touching the rest of the code. The game plays and looks as before."
 }
