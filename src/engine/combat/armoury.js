@@ -4,7 +4,6 @@ sortShelf(GUNS);
 const inSlot = s => GUNS.map((g, i) => i).filter(i => GUNS[i].slot === s), PRIM = inSlot('primary'), SECO = inSlot('secondary'), KNIFE = inSlot('knife')[0];
 // the wave modes hand these out in order; deathmatch lets you choose instead
 const LADDER = GUNS.map((g, i) => i).filter(i => !GUNS[i].melee && GUNS[i].unlock < Infinity).sort((a, b) => GUNS[a].unlock - GUNS[b].unlock);
-const gunAt = id => Math.max(0, placeOf(GUNS, id));
 const gunModels = GUNS.map(wp => {
   const g = new THREE.Group(); wp.model(g);
   const h = typeof wp.hands === 'function' ? wp.hands() : wp.hands && [...rightHand(wp.hands[0]), ...(wp.hands[1] ? leftHand(wp.hands[1]) : [])];

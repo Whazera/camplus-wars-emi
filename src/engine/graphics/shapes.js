@@ -26,3 +26,7 @@ const hoop = (radius, thick, arc = 6.284) => new THREE.TorusGeometry(radius, thi
 const both = f => [...f(-1), ...f(1)];   // the same thing on either side
 // a rod from a to b, r1 thick at the start and r2 at the end
 const limb = (a, b, r1, r2, c) => { const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length(), e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); return [new THREE.CylinderGeometry(r2, r1, L, 8), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], [e.x, e.y, e.z], 1, c, 0]; };
+// what welded shapes are painted with: every part in its own colour, and the ones that glow do so by themselves
+const propMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .38, metalness: .35, envMapIntensity: .7 });
+propMat.onBeforeCompile = sh => { sh.vertexShader = 'attribute float glow; varying float vGl;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGl = glow;'); sh.fragmentShader = 'varying float vGl;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor * vGl;'); };
+propMat.customProgramCacheKey = () => 'prop';

@@ -1,0 +1,8 @@
+// Cold beer: one long sip, and for a while he hits harder, never reloads, and every kill makes him feel like new
+const bottleView = inHand(new THREE.Mesh((() => { const cy = (a, b, h, n = 14) => new THREE.CylinderGeometry(a, b, h, n), z3 = [0, 0, 0], G = 0x8a4716, sk = 0xe6b08a, X = BOX; return forge([[cy(.05, .05, .2), [0, 0, 0], z3, 1, G, .18], [cy(.019, .046, .07), [0, .135, 0], z3, 1, G, .18], [cy(.018, .018, .08), [0, .205, 0], z3, 1, G, .18], [cy(.022, .022, .014), [0, .248, 0], z3, 1, 0xe8b87a, 0], [cy(.0515, .0515, .09), [0, -.01, 0], z3, 1, 0xfff0c8, .1], [cy(.052, .052, .02), [0, -.01, 0], z3, 1, 0xd9502c, .2], [X, [-.02, -.03, -.035], z3, [.1, .1, .05], sk, 0], ...[0, 1, 2].map(k => [X, [.05, .005 - k * .034, .01], z3, [.028, .028, .08], sk, 0]), limb([-.03, -.08, -.02], [-.2, -.42, .22], .045, .06, 0x3b7a86)]); })(), propMat));
+const gulp = () => { clack(2300, .4); noise(6500, 2600, .2, .5, 'highpass', .02, .6, .01); for (let k = 0; k < 4; k++) { tone('sine', 190 + k * 14, 330 + k * 10, .1, .32, .3 + k * .17); noise(500, 900, .08, .07, 'bandpass', .3 + k * .17, 2); } tone('sawtooth', 108, 74, .34, .16, 1.12, .03); tone('sawtooth', 113, 70, .34, .12, 1.12, .03); };
+function drink() { state.reloading = 0; state.drinkT = 1.15; state.ammo = GUNS.map(g => g.mag); player.hp += 25; sfx(gulp); }
+function holdBottle() {
+  if (state.drinkT <= 0) return; bottleView.visible = true;
+  const t = 1.15 - state.drinkT, k = Math.min(1, t * 5, state.drinkT * 5), up = Math.min(1, Math.max(0, t - .18) * 4) * Math.min(1, state.drinkT * 5); bottleView.position.set(-.2 + up * .15, -.5 + k * .27 + up * .1, -.5 + up * .06); bottleView.rotation.set(up * 1.75 + Math.sin(t * 16) * .04 * up, 0, -.12 * (1 - up));
+}

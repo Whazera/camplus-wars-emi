@@ -1,0 +1,5 @@
+  #tac { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); width: min(54vh, 88vw); background: rgba(3,16,20,.86); padding: 10px 14px 12px; clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px); }
+  #tac[hidden] { display: none; }
+  #tac p { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink-dim); font-stretch: 84%; }
+  #tac b { font-size: 20px; font-weight: 900; color: var(--ink); white-space: nowrap; }
+  #tacmap { display: block; width: 100%; height: auto; margin: 4px 0; }

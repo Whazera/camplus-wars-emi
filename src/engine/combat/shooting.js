@@ -29,7 +29,7 @@ function aimDir(spread, out) {
 }
 const reach = (g, d) => { const [a, b, m] = g.fall; return d <= a ? 1 : d >= b ? m : 1 - (1 - m) * (d - a) / (b - a); };
 function hitscan(spread, dmg, pierce) {
-  const gun = GUNS[state.cur];
+  const gun = GUNS[state.cur], { boost } = mySpecial();
   aimDir(spread, _dir);
   const o = camera.position, tWall = rayWorld(o, _dir, 100);
   const hits = [];
@@ -39,16 +39,17 @@ function hitscan(spread, dmg, pierce) {
     const t = rayAABB(o, _dir, _mn, _mx);
     if (t !== null && t < tWall) hits.push({ e, t });
   }
-  if (NET.dm) for (const q of NET.peers.values()) { const m = q.ch === 2 && picOf(q.id); if (!m) continue; const c = m.position; _mn.set(c.x - .34, c.y - .4, c.z - .34); _mx.set(c.x + .34, c.y + .42, c.z + .34); const t = rayAABB(o, _dir, _mn, _mx); if (t !== null && t < tWall) hits.push({ pic: q.id, t }); }
+  if (NET.dm) for (const q of NET.peers.values()) { const m = petOf(q.id); if (!m) continue; const c = m.position; _mn.set(c.x - .34, c.y - .4, c.z - .34); _mx.set(c.x + .34, c.y + .42, c.z + .34); const t = rayAABB(o, _dir, _mn, _mx); if (t !== null && t < tWall) hits.push({ pet: q.id, t }); }
   hits.sort((a, b) => a.t - b.t);
   let result = 0; // 0 none, 1 body, 2 head
   const n = Math.min(hits.length, pierce || 1);
   for (let i = 0; i < n; i++) {
     const h = hits[i];
     _hit.copy(o).addScaledVector(_dir, h.t);
-    if (h.pic) { hitPicci(h.pic, dmg * reach(gun, h.t) * (beerOn() ? 1.25 : 1)); result = Math.max(result, 1); continue; }
+    if (h.pet) { hitPet(h.pet, dmg * reach(gun, h.t) * boost); result = Math.max(result, 1); continue; }
     const head = _hit.y - h.e.y > 1.55 * h.e.sc;
-    damageEnemy(h.e, dmg * reach(gun, h.t) * (head ? gun.head : 1) * (h.e.isPlayer ? 1 : gun.pve) * (beerOn() ? (!head && h.e.isPlayer && dmg < 95 && dmg * 1.25 > 95 ? 95 / dmg : 1.25) : 1), head);
+    const k = !head && h.e.isPlayer && dmg < 95 && dmg * boost > 95 ? 95 / dmg : boost;   // no weapon that needs two hits on the body becomes one that needs one
+    damageEnemy(h.e, dmg * reach(gun, h.t) * (head ? gun.head : 1) * (h.e.isPlayer ? 1 : gun.pve) * k, head);
     burst(_hit, 'flesh', 3);
     result = Math.max(result, head ? 2 : 1);
   }
@@ -64,8 +65,8 @@ function stab(wp) {
   state.fireCd = wp.rate; state.stabT = STAB_T; state.side = 1 - state.side; NET.shots++; rumble(.25, .5, 80); sfx('stab'); aimDir(0, _dir);
   const o = camera.position, near = (at, y0, y1, r) => { const y = Math.max(y0, Math.min(y1, o.y + _dir.y * 1.2)), x = at.x - o.x, v = y - o.y, z = at.z - o.z, d = Math.hypot(x, v, z), f = Math.hypot(x, z); if (d > wp.melee + r) return -1; const c = f < .35 ? 1 : (x * _dir.x + v * _dir.y + z * _dir.z) / d; return c > .72 && segLOS(o.x, o.y, o.z, at.x, y, at.z) ? c : -1; };
   let best = null, bc = 0; for (const e of enemies) { if (e.dying) continue; const c = near(e.pos, e.y + .3, e.y + 1.75 * e.sc, e.sc > 1 ? .35 : 0); if (c > bc) { bc = c; best = e; } }
-  if (best) { _hit.copy(o).lerp(_tmp.set(best.pos.x, Math.min(o.y - .15, best.y + 1.4 * best.sc), best.pos.z), .72); burst(_hit, 'flesh', 7); damageEnemy(best, wp.dmg * (best.isPlayer ? 1 : wp.pve) * (beerOn() ? 1.25 : 1), false); hitFeedback(1); sfx('stabhit'); rumble(.7, .5, 110); return; }
-  if (NET.dm) for (const q of NET.peers.values()) { const m = q.ch === 2 && picOf(q.id); if (m && near(m.position, m.position.y - .3, m.position.y + .3, .2) > 0) { hitPicci(q.id, wp.dmg); hitFeedback(1); sfx('stabhit'); return; } }
+  if (best) { _hit.copy(o).lerp(_tmp.set(best.pos.x, Math.min(o.y - .15, best.y + 1.4 * best.sc), best.pos.z), .72); burst(_hit, 'flesh', 7); damageEnemy(best, wp.dmg * (best.isPlayer ? 1 : wp.pve) * mySpecial().boost, false); hitFeedback(1); sfx('stabhit'); rumble(.7, .5, 110); return; }
+  if (NET.dm) for (const q of NET.peers.values()) { const m = petOf(q.id); if (m && near(m.position, m.position.y - .3, m.position.y + .3, .2) > 0) { hitPet(q.id, wp.dmg); hitFeedback(1); sfx('stabhit'); return; } }
   const t = rayWorld(o, _dir, 2.2); if (t < 2.2) { _hit.copy(o).addScaledVector(_dir, t - .03); burst(_hit, 'wall', 4); sfx('clang'); }
 }
 const STAB_T = .32;
@@ -78,7 +79,7 @@ function fire(more) {
   muzzle.material.color.setHex(wp.flash || 0xffa850).multiplyScalar(wp.glare || 3.2); muzzle.scale.setScalar((.34 + Math.random() * .3) * wp.flare); flashLight.color.setHex(wp.flash || 0xffc36b);
   sfx('gun', wp);
   NET.shots++;
-  if (NET.on && (wp.rocket || wp.launched)) { aimDir(0, _dir); const o = camera.position; ev('s', wp.id, r2(o.x), r2(o.y), r2(o.z), r2(_dir.x), r2(_dir.y), r2(_dir.z)); }
+  if (NET.on && (wp.rocket || wp.launched)) { aimDir(0, _dir); const o = camera.position; ev('s', wp.code, r2(o.x), r2(o.y), r2(o.z), r2(_dir.x), r2(_dir.y), r2(_dir.z)); }
   rumble(Math.min(1, wp.kick * 12 + 0.1), 0.35, wp.rocket ? 220 : wp.pellets > 1 ? 140 : 60);
   if (wp.rocket) launchRocket(wp);
   else if (wp.fire) { const res = wp.fire(wp); if (res) hitFeedback(res); }   // a weapon with a way of its own
@@ -125,7 +126,7 @@ function killEnemy(e, head, given) {
   if (e.frozen > 0) burst(new THREE.Vector3(e.pos.x, e.y + 1, e.pos.z), 'ice', 14, 7);
   let kind = given;
   if (NET.auth) {
-    state.kills++; state.score += e.T.score + (head ? 50 : 0); if (!NET.on || e.by === NET.me) beerKill();
+    state.kills++; state.score += e.T.score + (head ? 50 : 0); if (!NET.on || e.by === NET.me) killBonus();
     const r = Math.random(); kind = r < 0.24 ? 'medkit' : r < 0.36 ? 'grenade' : r < 0.45 ? 'smoke' : null;
     if (NET.on) { if (e.by === NET.me) NET.kills++; ev('k', e.id, head ? 1 : 0, e.by || '', Math.max(0, PK.indexOf(kind))); }
   }
@@ -167,7 +168,7 @@ function explode(p, radius, dmg, selfScale, ghost) {
     const ey = e.y + 1, d = Math.hypot(e.pos.x - p.x, ey - p.y, e.pos.z - p.z);
     if (d < radius && segLOS(p.x, p.y, p.z, e.pos.x, ey, e.pos.z)) { damageEnemy(e, dmg * (1 - (d / radius) * 0.6), false); any = true; }
   }
-  if (!ghost && dmg > 0) picsNear(p, radius, dmg);
+  if (!ghost && dmg > 0) petsNear(p, radius, dmg);
   if (any) { ui.hit.classList.remove('head'); ui.hit.style.opacity = 1; hitT = 0.15; }
   const py = player.y + 1, pd = Math.hypot(player.pos.x - p.x, py - p.y, player.pos.z - p.z);
   state.shake = Math.max(state.shake, Math.max(0, 1 - pd / 22));

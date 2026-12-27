@@ -23,15 +23,6 @@ function tone(type, f1, f2, dur, vol, delay = 0, att = .001) {
   if (voices > 110) return; const t = actx.currentTime + delay, g = actx.createGain(), o = actx.createOscillator();
   o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(10, f2), t + dur); envl(g, t, vol, dur, att); play(o, o, g, t, dur + att);
 }
-// one sung "zaa": a buzzing z, then the mouth opens into a long a
-function zaa(f1, f2, dur, vol, delay) {
-  if (voices > 100) return; const t = actx.currentTime + delay, e = t + dur, g = actx.createGain(), mix = actx.createGain(), o = actx.createOscillator(), l = actx.createOscillator(), lg = actx.createGain();
-  o.type = 'sawtooth'; o.frequency.setValueAtTime(f1 * .86, t); o.frequency.linearRampToValueAtTime(f1, t + .2); o.frequency.linearRampToValueAtTime(f2, e); l.frequency.value = 6.1; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f1 * .05, e); l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(e + .05);
-  for (const [z, a, q, k] of [[290, 780, 5, 1], [1700, 1220, 7, .8], [2700, 2600, 8, .4], [3500, 3500, 8, .2]]) { const b = actx.createBiquadFilter(), w = actx.createGain(); b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(z, t + .15); b.frequency.linearRampToValueAtTime(a, t + .23); w.gain.value = k; o.connect(b); b.connect(w); w.connect(mix); }
-  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol * .3, t + .025); g.gain.setValueAtTime(vol * .3, t + .15); g.gain.linearRampToValueAtTime(vol * .58, t + .23); g.gain.setValueAtTime(vol * .58, Math.max(t + .24, e - .08)); g.gain.linearRampToValueAtTime(.0001, e); play(o, mix, g, t, dur);
-  const n = actx.createBufferSource(), h = actx.createBiquadFilter(), am = actx.createGain(), ad = actx.createGain(), gn = actx.createGain(); n.buffer = noiseBuf; n.loop = true; h.type = 'bandpass'; h.frequency.value = 6000; h.Q.value = .8; am.gain.value = .55; ad.gain.value = .6; o.connect(ad); ad.connect(am.gain); n.connect(h); h.connect(am);
-  gn.gain.setValueAtTime(.0001, t); gn.gain.linearRampToValueAtTime(vol * 2.1, t + .03); gn.gain.setValueAtTime(vol * 2.1, t + .155); gn.gain.linearRampToValueAtTime(.0001, t + .225); play(n, am, gn, t, .25);
-}
 const thump = (f, vol, dur, dl = 0) => tone('sine', f, f * .28, dur, vol, dl);
 const bell = (f, vol, dur, dl = 0) => { tone('sine', f, f * .998, dur, vol, dl); tone('sine', f * 2.01, f * 2, dur * .55, vol * .32, dl); tone('triangle', f * 3.98, f * 3.95, dur * .2, vol * .12, dl); };
 const clack = (f, vol, dl = 0) => { noise(f * 2.2, f, vol, .028, 'bandpass', dl, 2.5); tone('triangle', f * .5, f * .3, .035, vol * .6, dl); };
@@ -54,7 +45,8 @@ function sfx(kind, arg, pos) {
   sound(kind, arg);
 }
 function sound(kind, a) {
-  const v = vary(.08);
+  const v = vary(.08);   // no two are quite the same
+  if (typeof kind === 'function') return kind(v, a);   // characters bring their own
   switch (kind) {
     case 'gun': gunSound(a); break;
     case 'boom': noise(7000, 2500, .3, .03, 'highpass'); noise(2400, 70, .95, .75, 'lowpass', 0, 1.1); thump(120, 1, .55); noise(700, 90, .4, 1.3, 'lowpass', .06); for (let k = 0; k < 5; k++) noise(1800 * vary(.8), 700, .1, .05, 'bandpass', .18 + Math.random() * .5, 3); break;
@@ -91,41 +83,11 @@ function sound(kind, a) {
     case 'wave': tone('sawtooth', 98, 98, .55, .12, 0, .05); tone('sawtooth', 147, 147, .55, .1, 0, .05); tone('sawtooth', 98, 98, .9, .12, .42, .04); tone('sawtooth', 196, 196, .9, .1, .42, .04); thump(80, .7, .5); thump(80, .8, .6, .42); break;
     case 'clear': [392, 523, 659].forEach((f, k) => bell(f, .17, .5, k * .1)); break;
     case 'win': [523, 659, 784, 1047, 784, 1047].forEach((f, k) => { bell(f, .18, .45, k * .13); tone('sawtooth', f / 2, f / 2, .16, .05, k * .13); }); thump(90, .7, .5, .39); break;
-    // characters
-    case 'dash': noise(500, 5200, .34, .22, 'bandpass', 0, 1.1, .03); tone('sawtooth', 140, 760, .17, .1); clack(2200, .2); thump(180, .4, .14); break;
-    case 'steal': noise(700, 1900, .24, .12, 'bandpass', 0, 1.6, .02); tone('sine', 700, 240, .13, .2); break;
-    case 'munch': for (let k = 0; k < 3; k++) { noise(1700 * vary(.3), 500, .26, .055, 'bandpass', k * .12, 1.5); thump(170, .12, .05, k * .12); } tone('sine', 230, 420, .1, .18, .42); break;
-    case 'psst': noise(5200, 7400, .3, .07, 'highpass', 0, 1, .01); noise(6400, 5200, .34, .2, 'highpass', .09, 1, .03); thump(140, .5, .16); noise(300, 3800, .24, .16, 'bandpass', 0, 1, .06); break;
-    case 'moon': noise(900, 5200, .26, .17, 'bandpass', 0, 2.2, .02); clack(2300, .12, .15); tone('sine', 520, 1500, .2, .15, .14); bell(1976, .1, .34, .24); bell(2637, .07, .3, .3); break;
-    case 'pizza': thump(165 * v, .42, .08); noise(1700, 480, .26, .07, 'lowpass', 0, 1.4); tone('triangle', 430 * v, 190, .07, .13); break;
-    case 'pizzaup': clack(1100, .3); clack(1500, .28, .12); thump(130, .5, .16, .05); [523, 659, 784].forEach((f, k) => bell(f, .1, .22, .16 + k * .07)); break;
-    case 'song': { const m = [[196, 262, 233], [294, 349, 277], [220, 330, 294], [370, 311, 208]][(a || 0) % 4]; let t = 0; m.forEach((f, k) => { const d = k === 2 ? .54 : .46, w = 1 + (Math.random() - .5) * .1; zaa(f * w, f * w * (k === 2 ? .86 : 1.04), d, 1.5, t); t += d + .01; }); break; }   // zaa zaa zaa
-    case 'scroll': [659, 988, 784, 1175].forEach((f, k) => bell(f, .14, .16, k * .075)); noise(1600, 3800, .14, .3, 'bandpass', 0, 1.3, .05); thump(110, .55, .35); break;
     case 'stun': tone('square', 520, 260, .22, .06); tone('sine', 390, 180, .3, .2); break;
-    case 'polenta': thump(125, .95, .24); noise(1100, 200, .55, .2, 'lowpass', 0, 2); tone('sine', 230, 90, .16, .35, .02); noise(420, 900, .16, .14, 'bandpass', .06, 3); break;
-    case 'splat': noise(1500, 190, .6, .22, 'lowpass', 0, 2.2); thump(140, .6, .2); for (let k = 0; k < 4; k++) tone('sine', 330 * vary(.5), 150, .07, .13, .05 + k * .055); break;
-    case 'ogre': tone('sawtooth', 82, 46, .95, .3, 0, .08); tone('sawtooth', 87, 43, .95, .24, 0, .08); noise(480, 130, .5, .8, 'lowpass', 0, 3, .07); thump(75, .9, .7); break;
-    case 'vape': noise(1800, 3600, .16, .55, 'bandpass', 0, 1.6, .12); for (let k = 0; k < 6; k++) noise(5200, 4200, .05, .02, 'highpass', .08 + k * .07); noise(900, 380, .3, .9, 'bandpass', .62, .7, .1); break;
-    case 'ringtone': [0, .34].forEach(o => [1318, 1568, 1318, 1568, 2093].forEach((f, k) => { tone('square', f, f, .055, .07, o + k * .06, .004); tone('sine', f / 2, f / 2, .055, .12, o + k * .06, .004); })); break;
-    case 'hangup': for (let k = 0; k < 3; k++) tone('sine', 480, 480, .12, .12, k * .2, .005); break;
-    case 'lock': tone('square', 880, 880, .05, .08, 0, .003); tone('square', 1175, 1175, .05, .08, .07, .003); tone('square', 1568, 1568, .12, .08, .14, .003); break;
-    case 'siren': for (let k = 0; k < 3; k++) { tone('sawtooth', 520, 940, .26, .13, k * .52, .03); tone('sawtooth', 940, 520, .26, .13, .26 + k * .52, .02); } break;
-    case 'missile': tone('sine', 2100, 420, 1.02, .2, 0, .25); tone('sawtooth', 1050, 190, 1.02, .07, 0, .25); noise(1400, 5200, .22, 1.02, 'bandpass', 0, .8, .5); break;
-    case 'rush': noise(300, 6200, .4, .5, 'bandpass', 0, .8, .05); tone('sawtooth', 90, 420, .5, .16, 0, .04); thump(150, .5, .18); for (let k = 0; k < 9; k++) thump(95 * vary(.1), .24, .06, .12 + k * .11); break;
-    case 'scratch': for (let k = 0; k < 15; k++) noise(k % 2 ? 3400 : 4600, k % 2 ? 4800 : 3000, .2, .055, 'bandpass', .25 + k * .07, 1.3, .01); break;
-    case 'jackpot': [784, 988, 1175, 1568].forEach((f, k) => { bell(f, .2, .5, k * .08); }); for (let k = 0; k < 12; k++) bell(2300 * vary(.25), .06, .12, .3 + k * .055); tone('sawtooth', 392, 784, .3, .08, 0, .02); thump(110, .6, .3); break;
-    case 'dud': [311, 294, 277].forEach((f, k) => tone('sawtooth', f, f * .985, .17, .13, k * .19, .02)); tone('sawtooth', 262, 208, .6, .15, .57, .03); break;
     case 'ping': tone('sine', 1480, 1470, .22, .045, 0, .005); tone('sine', 1480, 1470, .2, .016, .2, .005); break;
-    case 'rotor': for (let k = 0; k < 26; k++) noise(k % 2 ? 420 : 560, 180, .3 * Math.min(1, (k + 3) / 8) * Math.min(1, (28 - k) / 10), .034, 'lowpass', k * .05, 1.4); tone('sawtooth', 70, 210, .5, .12, 0, .05); tone('sawtooth', 210, 95, .9, .08, .5, .02); noise(400, 2400, .16, .5, 'bandpass', 0, .8, .1); break;
-    case 'beer': clack(2300, .4); noise(6500, 2600, .2, .5, 'highpass', .02, .6, .01); for (let k = 0; k < 4; k++) { tone('sine', 190 + k * 14, 330 + k * 10, .1, .32, .3 + k * .17); noise(500, 900, .08, .07, 'bandpass', .3 + k * .17, 2); } tone('sawtooth', 108, 74, .34, .16, 1.12, .03); tone('sawtooth', 113, 70, .34, .12, 1.12, .03); break;
-    case 'fart': { let t = 0, f = 128; for (let k = 0; k < 17; k++) { const d = .026 + Math.random() * .03; tone('sawtooth', f * vary(.24), f * .72, d + .02, .26 * (1 - k / 24), t); if (k % 3 === 0) noise(420, 160, .15, d, 'lowpass', t, 2); t += d; f *= .967; } noise(2400, 800, .07, .7, 'bandpass', .12, .7, .1); break; }
     case 'cough': noise(1300, 420, .34, .1, 'bandpass', 0, 1.4); thump(190, .22, .08); noise(1100, 380, .28, .12, 'bandpass', .19, 1.4); break;
-    case 'plate': bell(1900 * v, a ? .16 : .1, .14); noise(5200, 3000, a ? .3 : .1, a ? .12 : .04, 'highpass'); if (a) for (let k = 0; k < 5; k++) bell(2400 * vary(.8), .05, .09, .05 + k * .05); break;
     case 'beep': tone('square', 1320, 1320, .05, .07); tone('square', 1760, 1760, .06, .07, .08); break;
-    case 'punch': noise(420, 1300, .2, .11, 'bandpass', 0, 1, .03); break;
     case 'smack': thump(170, .8, .14); noise(1500, 300, .45, .09, 'lowpass', 0, 1.6); break;
-    case 'picci': [1047, 1319, 1568, 2093].forEach((f, k) => tone('sine', f, f * 1.03, .11, .12, k * .07)); break;
-    case 'picshot': tone('square', 1500 * v, 620, .06, .06); tone('sine', 1100 * v, 500, .08, .16); break;
   }
 }
 // a quiet bed of filtered noise under everything, different on every map: [filter, frequency, how narrow, volume, waves per second]

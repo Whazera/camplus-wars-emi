@@ -9,7 +9,8 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 // What players choose from. Every folder in src/weapons, src/maps and src/characters is found on its own: its name is the id,
-// the file named here says what it is, and any other .js file beside it belongs to it. Names beginning with _ are left out.
+// the file named here says what it is, and any other .js file beside it belongs to it, as does a style.css for what it adds to
+// the page. Names beginning with _ are left out.
 export const KINDS = { weapons: 'weapon.js', maps: 'map.js', characters: 'character.js' };
 export function folders(kind) {
   const dir = path.join(ROOT, 'src', kind), main = KINDS[kind], all = [];
@@ -20,7 +21,7 @@ export function folders(kind) {
     if (!files.includes(main)) throw Error(`src/${folder} needs a file called ${main}`);
     // the main file goes last, so it can use what the others prepare
     const code = [...files.filter(f => f.endsWith('.js') && f !== main), main].map(f => `src/${folder}/${f}`), place = /\border:\s*([\d.]+)/.exec(read(code.at(-1)));
-    all.push({ folder, code, place: place ? +place[1] : 1e3, picture: files.includes('picture.webp') ? `src/${folder}/picture.webp` : '' });
+    all.push({ folder, code, place: place ? +place[1] : 1e3, picture: files.includes('picture.webp') ? `src/${folder}/picture.webp` : '', style: files.includes('style.css') ? `src/${folder}/style.css` : '' });
   }
   return all.sort((a, b) => a.place - b.place || (a.folder < b.folder ? -1 : 1));
 }
@@ -58,11 +59,11 @@ export function parts(extra = '') {
     else for (const q of folders(f.slice(1))) { put(`addFolder('${q.folder}', () => {\n`); for (const c of q.code) content.update(q.folder + file(c)); put('});\n'); }
   }
   // two players can only meet if they have the same characters, weapons and maps: they compare this
-  const game = `\n(() => {\n'use strict';\nconst CONTENT = '${content.digest('hex').slice(0, 10)}';\n${code}})();\n`;
+  const game = `\n(() => {\n'use strict';\nconst CONTENT = '${content.digest('hex').slice(0, 6)}';\n${code}})();\n`;
   return {
     version: JSON.parse(read('version.json')),
     html: read('src/index.html'),
-    css: read('src/style.css'),
+    css: read('src/style.css') + Object.keys(KINDS).flatMap(folders).filter(q => q.style).map(q => `  /* ${q.folder} */\n${read(q.style)}`).join(''),
     font: fs.readFileSync(path.join(ROOT, 'src/assets/anybody.woff2')),
     pictures: pictures(),
     three: three(game + extra),

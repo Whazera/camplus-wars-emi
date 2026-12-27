@@ -1,21 +1,31 @@
-// ---- UAV: in deathmatch every rival's position is stamped on the radar once every three seconds
-const UAV_T = 3, uav = { t: 0, blips: [] };
-function stepUav(dt) {
-  const on = NET.dm && NET.on; if (on === $('uavtag').hidden) $('uavtag').hidden = !on;
-  if (!NET.dm || !NET.on) { uav.t = UAV_T - .6; uav.blips.length = 0; return; }
-  if (!state.running && state.dead <= 0) return;
-  uav.t += dt; if (uav.t < UAV_T) return; uav.t %= UAV_T;
-  uav.blips = mates().filter(p => !p.dead && !p.menu).map(p => [p.pos.x, p.pos.z, p.y]); if (uav.blips.length) sfx('ping'); mmT = 0;
+// Toxic fart: a thick wall of gas. Nobody sees through it, whoever stands in it chokes, and he heals. It is one of the game's
+// smoke clouds (popSmoke) that says what else it is under `own`
+const toxic = damage('toxic fart', { source: nearestGas }), choke = tint('radial-gradient(ellipse at center, rgba(150,190,30,.3) 20%, rgba(96,130,10,.78) 100%)');
+const GAS_HEAL = 7.5;   // health a second for whoever made the cloud
+const parp = () => { let t = 0, f = 128; for (let k = 0; k < 17; k++) { const d = .026 + Math.random() * .03; tone('sawtooth', f * vary(.24), f * .72, d + .02, .26 * (1 - k / 24), t); if (k % 3 === 0) noise(420, 160, .15, d, 'lowpass', t, 2); t += d; f *= .967; } noise(2400, 800, .07, .7, 'bandpass', .12, .7, .1); };
+const isGas = c => c.life > 0 && !!c.own && c.own.what === toxic;
+// by: '' for yours, otherwise the id of whoever made it
+function letGo(x, y, z, by) { const c = popSmoke({ x, y: y + .6, z }, true); c.own = { what: toxic, by, tk: .25, map: 'rgba(170,205,50,.6)' }; c.life = 7; c.mat.color.setHex(0x9dbb2a); sfx(parp, 0, { x, y: y + .8, z }); }
+const showGas = online('gas', (p, x, y, z) => letGo(x, y, z, p.id));
+function fart() { const P = player.pos; letGo(P.x, player.y, P.z, ''); showGas(P.x, player.y, P.z); rumble(.5, .2, 350); }
+function botFart(b, { d3 }) { if (d3 > 9) return false; showGas.as(b, b.pos.x, b.y, b.pos.z); }
+function nearestGas() { let n = null, nd = 8; for (const c of clouds) if (isGas(c)) { const d = Math.hypot(c.x - player.pos.x, c.z - player.pos.z); if (d < nd) { nd = d; n = c; } } return n; }
+function stepGas(dt) {
+  const P = player.pos; let choking = false;
+  for (const c of clouds) {
+    if (!isGas(c) || c.r < 1.2) continue; const inside = (x, y, z) => Math.abs(y - c.y) < 2.6 && Math.hypot(x - c.x, z - c.z) < c.r * .95, here = state.dead <= 0 && inside(P.x, player.y, P.z);
+    if (c.own.by) { botGas(c, inside, dt); if (NET.dm && here) choking = true; continue; }
+    if (here && !state.over && player.hp > 0 && player.hp < maxHp()) { const was = Math.ceil(player.hp); player.hp = Math.min(maxHp(), player.hp + GAS_HEAL * dt); if (Math.ceil(player.hp) !== was) updateHUD(); state.note = 'Breathing in: healing'; state.noteT = .3; }
+    c.own.tk -= dt; if (c.own.tk <= 0) { c.own.tk = .5; let any = false; withHit(toxic, () => { for (const e of [...enemies]) if (!e.dying && inside(e.pos.x, e.y, e.pos.z)) { damageEnemy(e, 14, false); any = true; } }); if (any) hitFeedback(1); }
+  }
+  choke(choking); if (choking) cough(dt);
 }
-function drawUav(s) {
-  if (!NET.dm || !NET.on) return; const k = Math.min(1, uav.t / .9), px = player.pos.x * s, pz = player.pos.z * s;
-  if (k < 1) { mctx.strokeStyle = `rgba(255,70,80,${.75 * (1 - k)})`; mctx.lineWidth = 2; mctx.beginPath(); mctx.arc(px, pz, 4 + k * 120, 0, 7); mctx.stroke(); }
-  mctx.globalAlpha = Math.max(0, Math.min(1, 1.35 - uav.t / UAV_T * 1.2)); mctx.fillStyle = mctx.strokeStyle = '#ff3b4e'; mctx.lineWidth = 1.5;
-  for (const [x, z, y] of uav.blips) { mctx.beginPath(); mctx.arc(x * s, z * s, 3.4, 0, 7); if (Math.abs(y - player.y) < 2) mctx.fill(); else mctx.stroke(); }   // hollow = other floor
-  mctx.globalAlpha = 1;
+function botGas(c, inside, dt) {
+  if (!myBot(c.own.by) || (c.own.tk -= dt) > 0) return; c.own.tk = .5; const b = BOT.sims.get(c.own.by);
+  if (b.dead <= 0 && inside(b.pos.x, b.y, b.pos.z)) b.hp = Math.max(b.hp, Math.min(100, b.hp + GAS_HEAL * .5));
+  for (const t of botFoes(b)) if (inside(t.pos.x, t.y, t.pos.z)) botDeal(b, t.id, 8.4, 0, toxic);
 }
-
-// ---- thick green gas: an opaque core that nothing shows through, wrapped in dense puffs
+// ---- how it looks: an opaque core that nothing shows through, wrapped in dense puffs, and a fog in front of whoever is inside
 const GAS_PUFFS = 84, puffPos = (() => { const o = [], a = new Float32Array(GAS_PUFFS * 4); for (let i = 0; i < GAS_PUFFS; i++) { const y = 1 - i / (GAS_PUFFS - 1) * 1.55, r = Math.sqrt(Math.max(0, 1 - y * y)), q = i * 2.39996; a.set([Math.cos(q) * r, y, Math.sin(q) * r, .5 + (i * 7 % 11) / 22], i * 4); } return a; })();
 const gasCoreGeo = new THREE.IcosahedronGeometry(1, 3), gasPuffGeo = new THREE.InstancedBufferGeometry(); { const q = new THREE.PlaneGeometry(2, 2); gasPuffGeo.setIndex(q.index); gasPuffGeo.setAttribute('position', q.attributes.position); gasPuffGeo.setAttribute('pp', new THREE.InstancedBufferAttribute(puffPos, 4)); gasPuffGeo.instanceCount = GAS_PUFFS; }
 const GAS_COL = 'const vec3 GL=vec3(.50,.50,.19), GD=vec3(.12,.135,.035);';
@@ -33,13 +43,13 @@ const fogIn = new THREE.Mesh(new THREE.SphereGeometry(1.15, 24, 16), new THREE.S
   fragmentShader: GL_NOISE + GAS_COL + 'uniform float t; uniform float a; varying vec3 q; void main(){ vec3 d=normalize(q); vec2 w=vec2(fbm(d.xy*2.2+vec2(d.z*1.5,-t*.3)),fbm(d.zy*2.2+vec2(t*.25,d.x*1.5+4.))); float n=fbm(d.xy*3.+w*2.2+d.z*2.); gl_FragColor=vec4(mix(GD,GL,clamp(n*1.25+d.y*.25-.12,0.,1.))*.85,a); }' }));
 fogIn.visible = false; fogIn.renderOrder = 60; fogIn.frustumCulled = false; scene.add(fogIn); NOMIRROR.push(fogIn);
 const FOG_H = 2.2, FOG_Y = 1.05;
-function stepFog(dt) {
+function drawGas() {
   let a = 0; const cam = camera.position;
   clouds.forEach((c, i) => {
-    const m = fogCores[i], on = c.life > 0 && c.tox; m.visible = on; if (!on) return;
+    const m = fogCores[i], on = isGas(c); m.visible = on; if (!on) return;
     const rr = c.r * .97, k = Math.min(1, c.r / 4.2), u = m.userData.u; m.position.set(c.x, c.y + FOG_Y * k, c.z); u.R.value.set(rr, FOG_H * k, rr); u.t.value = gameT; u.f.value = Math.min(1, c.life / 1.1);
     const q = Math.hypot((cam.x - c.x) / rr, (cam.y - m.position.y) / (FOG_H * k), (cam.z - c.z) / rr), z = Math.max(0, Math.min(1, (1.42 - q) / .42)); a = Math.max(a, z * Math.min(1, c.life / .9));
   });
   fogIn.visible = a > 0; if (a > 0) { fogIn.position.copy(cam); fogIn.material.uniforms.t.value = gameT; fogIn.material.uniforms.a.value = a; }
 }
-
+function clearGas() { for (const m of [...fogCores, fogIn]) m.visible = false; choke(false); }

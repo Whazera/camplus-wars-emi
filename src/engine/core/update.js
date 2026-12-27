@@ -35,18 +35,18 @@ function update(dt) {
   }
 
   // movement
-  const healing = state.healT > 0;
+  const healing = state.healT > 0, moves = movesOf(state, hero.ch), rooted = () => mySpecial().rooted(state);
   // you run whenever you move forward; shooting, aiming, healing or crouching slows you down to a walk
   state.shotT = mouseDown || pad.fire || state.clickT > 0 ? .3 : Math.max(0, (state.shotT || 0) - dt);
-  const duck = (keys_.ShiftLeft || keys_.ShiftRight || keys_.KeyC || pad.duck) && !ogreOn() && state.rushT <= 0 && state.dead <= 0 && !gunner() && (state.onGround || state.duck); state.duck = !!duck;
+  const duck = (keys_.ShiftLeft || keys_.ShiftRight || keys_.KeyC || pad.duck) && moves.duck && state.dead <= 0 && !rooted() && (state.onGround || state.duck); state.duck = !!duck;
   const ahead = (keys_.KeyW || keys_.ArrowUp) && !(keys_.KeyS || keys_.ArrowDown) || pad.move.m > .7 && pad.move.y < -.35 * pad.move.m;
-  const low = state.crouchLock || state.duck, sprint = ahead && state.zoom < 0.3 && !low && !healing && (state.shotT <= 0 || wp.melee) && !gunner();
+  const low = state.crouchLock || state.duck, sprint = ahead && state.zoom < 0.3 && !low && !healing && (state.shotT <= 0 || wp.melee) && !rooted();
   state.sprinting = sprint;
-  let speed = (sprint ? 6.73 : 4.95) * (ogreOn() ? 1.15 : wp.move) * (state.rotor > 0 && !state.onGround ? 1.7 : 1) * (NET.dm && inPolenta(player.pos.x, player.y, player.pos.z, true) ? .45 : 1) * (1 - state.zoom * (wp.zoom ? 0.5 : 0.3));
+  let speed = (sprint ? 6.73 : 4.95) * (moves.load || wp.move) * (state.onGround ? 1 : moves.air) * (NET.dm && inGoo(player.pos.x, player.y, player.pos.z, true) ? .45 : 1) * (1 - state.zoom * (wp.zoom ? 0.5 : 0.3));
   if (wp.spin && state.spin > 0) speed *= 0.8;
   if (healing) speed *= 0.6;
   if (low) speed *= 0.45;
-  if (state.rushT > 0 && !low) speed = RUSH_V;
+  if (moves.run && !low) speed = moves.run;
   let mx = 0, mz = 0;
   if (keys_.KeyW || keys_.ArrowUp) mz -= 1;
   if (keys_.KeyS || keys_.ArrowDown) mz += 1;
@@ -54,7 +54,7 @@ function update(dt) {
   if (keys_.KeyD || keys_.ArrowRight) mx += 1;
   let mag = 1;
   if (mx === 0 && mz === 0 && pad.move.m > 0) { mx = pad.move.x; mz = pad.move.y; mag = pad.move.m; }
-  let moving = (mx !== 0 || mz !== 0) && !gunner();
+  const moving = (mx !== 0 || mz !== 0) && !rooted();
   let wx = 0, wz = 0;
   if (moving) {
     const len = Math.hypot(mx, mz); mx /= len; mz /= len;
@@ -68,9 +68,8 @@ function update(dt) {
     moveEnt(player.pos, player.y, wx * speed * mag * dt, wz * speed * mag * dt, PR, body);
     if (state.onGround) { const b0 = Math.floor(state.bob / Math.PI); state.bob += dt * (sprint ? 13 : 9); if (Math.floor(state.bob / Math.PI) !== b0) { const c = cellOf(player.pos.x, player.pos.z); sfx('step', c >= 0 && player.y < .3 && (MLO[c] === M.lawn || MLO[c] === M.sand) ? 1 : 0); } }
   }
-  if ((keys_.Space || pad.jump) && gunner()) toggleGun(); else if ((keys_.Space || pad.jump) && state.onGround && !state.crouchLock) { player.vy = ogreOn() ? 9.6 : 5.2; pad.duck = false; sfx('jump'); }
-  if (tac.open) { if (pad.look.m > 0) moveTac(pad.look.x * pad.look.m * dt * .75, pad.look.y * pad.look.m * dt * .75); }
-  else if (pad.look.m > 0) {
+  if ((keys_.Space || pad.jump) && !mySpecial().jump() && state.onGround && !state.crouchLock) { player.vy = moves.jump; pad.duck = false; sfx('jump'); }
+  if (pad.look.m > 0 && !mySpecial().steer(pad.look.x * pad.look.m * dt, pad.look.y * pad.look.m * dt, true)) {
     const assist = pad.mode === 'pad' && crosshairOnEnemy() ? 0.45 : 1;
     const curve = Math.pow(pad.look.m, 1.8) / pad.look.m;
     const rate = 3.4 * (camera.fov / BASE_FOV) * assist;
@@ -78,12 +77,12 @@ function update(dt) {
     player.pitch -= pad.look.y * curve * rate * 0.7 * dt;
     player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch));
   }
-  if (gunner()) { const a = angTo(player.yaw, hero.tur.yaw); if (Math.abs(a) > GUN_ARC) player.yaw -= a - Math.sign(a) * GUN_ARC; player.pitch = Math.max(-.7, Math.min(.8, player.pitch)); }
+  mySpecial().look();
   // gravity, steps, ceilings
   let gnd = groundUnder(player.pos.x, player.pos.z, player.y, 0.2);
   if (gnd === -Infinity) gnd = player.y;
   if (player.y > gnd + 0.001 || player.vy > 0) {
-    player.vy = state.rotor > 0 ? Math.max(-3, player.vy - 12 * dt) : Math.max(-30, player.vy - 15 * dt);
+    player.vy = Math.max(-moves.fall, player.vy - moves.gravity * dt);
     let ny = player.y + player.vy * dt;
     if (player.vy > 0 && !freeAt(player.pos.x, player.pos.z, ny + 0.02, ny + body)) { player.vy = 0; ny = player.y; }
     if (ny <= gnd) { ny = gnd; player.vy = 0; }
@@ -103,26 +102,24 @@ function update(dt) {
 
   state.shake = Math.max(0, state.shake - dt * 2.5);
   const sh = state.shake * 0.12;
-  camera.position.set(player.pos.x + (Math.random() - .5) * sh, state.camY + EYE + (hero.big += ((ogreOn() ? .55 : 0) - hero.big) * Math.min(1, dt * 6)) - state.crouch * state.dip + (moving && state.onGround ? Math.sin(state.bob * 2) * 0.035 : 0) + (Math.random() - .5) * sh, player.pos.z + (Math.random() - .5) * sh);
+  camera.position.set(player.pos.x + (Math.random() - .5) * sh, state.camY + EYE + (hero.big += (moves.tall - hero.big) * Math.min(1, dt * 6)) - state.crouch * state.dip + (moving && state.onGround ? Math.sin(state.bob * 2) * 0.035 : 0) + (Math.random() - .5) * sh, player.pos.z + (Math.random() - .5) * sh);
   state.kickP = Math.max(0, state.kickP - dt * (0.25 + state.kickP * 6));
   camera.rotation.set(Math.min(1.5, player.pitch + state.kickP), player.yaw, Math.sin(Math.min(1, state.crouch) * Math.PI) * .045);
-  if (beerOn() && !CALM) camera.rotation.z += Math.sin(gameT * 1.6) * .012;
+  if (!CALM) camera.rotation.z += Math.sin(gameT * 1.6) * moves.sway;
   if (state.dead > 0) { camera.position.y = Math.max(state.camY + .35, camera.position.y - .9); camera.rotation.z = .55; }
 
   // zoom
-  const wantZoom = (wp.zoom || wp.ads) && (aimDown || pad.aim) && !(state.deaf > 0) && !gunner() && state.reloading <= 0 && state.switchT <= 0 ? 1 : 0;
+  const wantZoom = (wp.zoom || wp.ads) && (aimDown || pad.aim) && !(state.deaf > 0) && !rooted() && state.reloading <= 0 && state.switchT <= 0 ? 1 : 0;
   state.zoom += (wantZoom - state.zoom) * Math.min(1, dt * 14);
   if (Math.abs(wantZoom - state.zoom) < 0.01) state.zoom = wantZoom;
-  state.runFx += ((state.rushT > 0 && moving ? 2.3 : sprint && moving ? .55 : 0) - state.runFx) * Math.min(1, dt * 8);
+  state.runFx += ((moving ? moves.fx || (sprint ? .55 : 0) : 0) - state.runFx) * Math.min(1, dt * 8);
   const scoped = wp.zoom && state.zoom > 0.85, fov = BASE_FOV - (wp.zoom ? 50 : wp.ads || 0) * state.zoom + 7 * state.runFx;
-  let tag = '';
+  let tag = ''; const says = mySpecial().tag();
   if (state.dead > 0) tag = ui.run.textContent;
   else if (state.stun > 0) tag = 'Stuck scrolling';
   else if (state.deaf > 0) tag = 'Cover your ears! No weapons';
   else if (state.noteT > 0) tag = state.note;
-  else if (gunner()) tag = padKeys()[1] + ' to leave the gun';
-  else if (nearGun()) tag = padKeys()[1] + ' to take the gun back';
-  else if (luckyOn()) tag = 'Immortal';
+  else if (says) tag = says;
   else if (state.healT > 0) tag = 'Healing';
   else if (state.crouch > .5) tag = 'Crouching';
   else if (player.hp < 40 && state.med > 0) tag = pad.mode === 'pad' ? 'Press △ to heal' : 'Press E to heal';
@@ -135,7 +132,7 @@ function update(dt) {
   setCss(ui.cross, 'width', cs.toFixed(1) + 'px'); setCss(ui.cross, 'height', cs.toFixed(1) + 'px');
 
   // weapon
-  state.fireCd -= dt; state.warpT = Math.max(0, (state.warpT || 0) - dt); state.switchT = Math.max(0, state.switchT - dt); state.clickT -= dt;
+  state.fireCd -= dt; state.warpT = Math.max(0, state.warpT - dt); state.switchT = Math.max(0, state.switchT - dt); state.clickT -= dt;
   state.throwCd -= dt; state.throwAnim = Math.max(0, state.throwAnim - dt); state.wheelT -= dt;
   if (state.reloading > 0 && !(state.deaf > 0)) { state.reloading -= dt; if (state.reloading <= 0) { state.ammo[state.cur] = wp.mag; updateHUD(); } }
   if (state.healT > 0) { state.healT -= dt; if (state.healT <= 0) { state.healT = 0; player.hp = Math.min(maxHp(), player.hp + MED_HEAL); sfx('heal'); rumble(0.2, 0.5, 120); updateHUD(); } }
@@ -153,7 +150,7 @@ function update(dt) {
 
   const model = gunModels[state.cur], b = wp.base;
   const rl = state.reloading > 0 ? Math.sin(Math.min(1, (wp.reload - state.reloading) / wp.reload) * Math.PI) : 0;
-  const sw = Math.max(state.switchT / 0.3, Math.min(1, (state.warpT || 0) / WARP_T)), th = Math.sin((state.throwAnim / 0.35) * Math.PI), hk = state.healT > 0 ? Math.sin(Math.min(1, (MED_TIME - state.healT) / MED_TIME) * Math.PI) : 0;
+  const sw = Math.max(state.switchT / 0.3, Math.min(1, state.warpT / .2)), th = Math.sin((state.throwAnim / 0.35) * Math.PI), hk = state.healT > 0 ? Math.sin(Math.min(1, (MED_TIME - state.healT) / MED_TIME) * Math.PI) : 0;
   model.visible = !scoped && state.dead <= 0 && !special;
   model.position.set(b[0] + Math.sin(state.bob) * 0.012 - state.zoom * b[0], b[1] + (wp.ads ? state.zoom * (-b[1] - (wp.eye || .125)) : 0) + Math.abs(Math.cos(state.bob)) * 0.01 - rl * 0.18 - sw * 0.35 - th * 0.25 - hk * 0.32, b[2] + state.recoil * (wp.kick * 2 + 0.02));
   model.rotation.set(state.recoil * wp.kick * 3 - rl * 0.6 - th * 0.4, 0, rl * 0.3);
@@ -180,7 +177,7 @@ function update(dt) {
     if (e.frozen > 0) e.frozen -= dt;
     e.chill = Math.max(0, e.chill - dt * 0.6);
     if (e.stunT > 0) e.stunT -= dt;
-    const held = e.frozen > 0 || e.stunT > 0, slow = held ? 0 : (1 - 0.6 * Math.min(1, e.chill)) * (inPolenta(e.pos.x, e.y, e.pos.z) ? .35 : 1);
+    const held = e.frozen > 0 || e.stunT > 0, slow = held ? 0 : (1 - 0.6 * Math.min(1, e.chill)) * (inGoo(e.pos.x, e.y, e.pos.z) ? .35 : 1);
     if (e.flash > 0) e.flash -= dt;
     tintEnemy(e);
     let P = tgs[0]; if (!P) continue;
@@ -247,7 +244,7 @@ function update(dt) {
     p.m.position.addScaledVector(p.v, dt);
     const pp = p.m.position;
     if (pp.y < -6 || solidPoint(pp.x, pp.y, pp.z)) { p.alive = false; p.m.visible = false; burst(pp, 'flesh', 3); continue; }
-    { const m = myPic(); if (m && m.position.distanceTo(pp) < .5) { p.alive = false; p.m.visible = false; hurtPicci(9); continue; } }
+    { const m = myPet(); if (m && m.position.distanceTo(pp) < .5) { p.alive = false; p.m.visible = false; hurtPet(9); continue; } }
     const hx = pp.x - player.pos.x, hy = pp.y - (player.y + EYE - 0.5 - state.crouch * 0.45), hz = pp.z - player.pos.z;
     if (hx * hx + hz * hz < 0.36 && Math.abs(hy) < 1.0 - state.crouch * 0.4) { p.alive = false; p.m.visible = false; hurtPlayer(9, { x: pp.x - p.v.x, z: pp.z - p.v.z }); if (state.over) return; }
   }
@@ -300,7 +297,7 @@ function update(dt) {
     c.life -= dt;
     c.r = Math.min(4.2, c.r + dt * 4);
     const fade = Math.min(1, c.life / 2);
-    c.mat.opacity = (c.tox ? 0 : 0.62) * fade;
+    c.mat.opacity = (c.own ? 0 : 0.62) * fade;
     for (const pf of c.puffs) {
       pf.s.position.set(c.x + pf.ox * c.r * 0.7, c.y + pf.oy * (0.6 + c.r / 8), c.z + pf.oz * c.r * 0.7);
       pf.s.scale.setScalar(c.r * 1.25 * pf.k);

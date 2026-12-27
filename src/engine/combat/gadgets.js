@@ -20,7 +20,7 @@ function spawnThrow(kind, at, v, ghost) {
 }
 function popSmoke(p, quiet) {
   const c = clouds.reduce((a, b) => (b.life < a.life ? b : a));
-  c.x = p.x; c.z = p.z; c.y = Math.max(-3, surfaceAt(p.x, p.z, p.y, 0.3)); c.r = 0.5; c.life = 11; c.tox = c.ghost = false; c.mat.color.setHex(0x7f9ca4);
+  c.x = p.x; c.z = p.z; c.y = Math.max(-3, surfaceAt(p.x, p.z, p.y, 0.3)); c.r = 0.5; c.life = 11; c.own = null; c.mat.color.setHex(0x7f9ca4);
   for (const pf of c.puffs) {
     const a = Math.random() * Math.PI * 2, d = Math.random();
     pf.ox = Math.cos(a) * d; pf.oz = Math.sin(a) * d; pf.oy = 0.5 + Math.random() * 1.6; pf.k = 0.8 + Math.random() * 0.5;
@@ -55,7 +55,7 @@ function launchOrb(x, y, z, vx, vy, vz) {
 function fireProjectile(e, P) {
   const sy = e.y + 1.45 * e.sc;
   const tx = P.pos.x + (Math.random() - .5) * 0.8, ty = P.y + EYE - 0.3 - P.crouch * 0.6, tz = P.pos.z + (Math.random() - .5) * 0.8;
-  _tmp.set(tx - e.pos.x, ty - sy, tz - e.pos.z); { const m = P.local ? myPic() : P.peer ? picOf(P.peer) : null; if (m && Math.random() < .35) _tmp.set(m.position.x - e.pos.x, m.position.y - sy, m.position.z - e.pos.z); }
+  _tmp.set(tx - e.pos.x, ty - sy, tz - e.pos.z); { const m = P.local ? myPet() : P.peer ? petOf(P.peer) : null; if (m && Math.random() < .35) _tmp.set(m.position.x - e.pos.x, m.position.y - sy, m.position.z - e.pos.z); }
   _tmp.normalize().multiplyScalar(13 + state.wave * 0.4);
   const a = [e.pos.x, sy, e.pos.z, _tmp.x, _tmp.y, _tmp.z].map(r2);
   launchOrb(...a); ev('o', ...a);
@@ -72,20 +72,14 @@ function drawDirs(dt) {
   const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw), off = NET.on && state.dead > 0;
   for (const o of dirs) { if (o.t <= 0) continue; o.t = off ? 0 : o.t - dt; const dx = o.x - player.pos.x, dz = o.z - player.pos.z; o.a = Math.atan2(dx * cy - dz * sy, -dx * sy - dz * cy); o.e.style.opacity = o.t > 0 ? Math.min(1, o.t / .7) * o.k : 0; o.e.style.transform = `rotate(${(o.a * 57.2958).toFixed(1)}deg) scale(${(1 + Math.max(0, o.t - 1.3) * .5).toFixed(3)})`; }
 }
-// for a player's hit: the blast or cloud itself where there is one, otherwise the player
-function hitSource(p, wp) {
-  const c = wp - AB; if ((c === 0 || c === 6 || c === 9) && gameT - lastBlast.t < 1.5 && Math.hypot(lastBlast.x - player.pos.x, lastBlast.z - player.pos.z) < 9) return lastBlast;
-  if (c === 5) { let b = null, bd = 8; for (const q of clouds) if (q.tox && q.life > 0) { const d = Math.hypot(q.x - player.pos.x, q.z - player.pos.z); if (d < bd) { bd = d; b = q; } } if (b) return b; }
-  return p.pos;
-}
-function robAmmo() {
-  if (freeAmmo() || state.cur === KNIFE) return; const g = GUNS[state.cur], n = Math.min(state.ammo[state.cur], Math.ceil(g.mag / 2)); if (n < 1) return;
-  state.ammo[state.cur] -= n; state.burst = 0; state.note = n === 1 ? '1 round stolen' : n + ' rounds stolen'; state.noteT = 1.8; updateHUD();
+// where a hit came from: the blast or the cloud itself where there is one, otherwise whoever did it
+function hitSource(p, w) {
+  if (w.blast && gameT - lastBlast.t < 1.5 && Math.hypot(lastBlast.x - player.pos.x, lastBlast.z - player.pos.z) < 9) return lastBlast;
+  return w.source && w.source() || p.pos;
 }
 function hurtPlayer(d, src) {
   if (state.over || (NET.on && (state.dead > 0 || state.safe > 0 || (NET.coop && !state.running)))) return;
-  if (luckyOn()) { if (state.blockT !== Math.floor(gameT * 8)) { state.blockT = Math.floor(gameT * 8); sfx('clink'); } return; }
-  if (ogreOn()) d *= .5; else if (gunner()) d *= GUN_COVER;   // some cover behind the shield
+  d *= takes(mySpecial(), state); if (!(d > 0)) { if (state.blockT !== Math.floor(gameT * 8)) { state.blockT = Math.floor(gameT * 8); sfx('clink'); } return; }
   hurtFrom(src, d); player.hp -= d; state.hurt = 1; sfx('hurt'); rumble(0.6, 0.4, 140); updateHUD();
   if (player.hp <= 0) { goDown(); }
 }

@@ -65,7 +65,7 @@ function drawMinimap() {
   const V = MAPS[curMap].view, s = 126 / (V.size * CELL);
   mctx.clearRect(0, 0, 126, 126); if (mmBase) mctx.drawImage(mmBase, 0, 0);
   mctx.save(); mctx.translate(-V.x0 * CELL * s, -V.z0 * CELL * s);
-  for (const c of clouds) if (c.life > 0) { mctx.fillStyle = c.tox ? 'rgba(170,205,50,.6)' : 'rgba(200,205,212,.5)'; mctx.beginPath(); mctx.arc(c.x * s, c.z * s, c.r * s, 0, 7); mctx.fill(); }
+  for (const c of clouds) if (c.life > 0) { mctx.fillStyle = c.own ? c.own.map : 'rgba(200,205,212,.5)'; mctx.beginPath(); mctx.arc(c.x * s, c.z * s, c.r * s, 0, 7); mctx.fill(); }
   mctx.lineWidth = 1.2;
   if (NET.coop) for (const p of mates()) if (!p.dead) { mctx.fillStyle = hexs(PCOL[p.col]); mctx.beginPath(); mctx.arc(p.pos.x * s, p.pos.z * s, 3.4, 0, 7); mctx.fill(); }
   for (const e of enemies) {

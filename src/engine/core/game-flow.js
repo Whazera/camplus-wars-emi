@@ -30,7 +30,7 @@ function resetGame() {
   for (const c of clouds) { c.life = 0; c.puffs.forEach(p => p.s.visible = false); }
   clearWeapons(); clearAbilities();
   Object.assign(player, { pos: { x: cc(SPAWN.x), z: cc(SPAWN.z) }, y: MAPS[curMap].y || 0, vy: 0, yaw: MAPS[curMap].yaw, pitch: 0.04, hp: 100 });
-  Object.assign(state, { over: false, wave: 0, score: 0, kills: 0, toSpawn: 0, spawnT: 0, nextWaveT: 0.5, unlocked: 0, burst: 0, ammo: GUNS.map(g => g.mag), reloading: 0, fireCd: 0, recoil: 0, hurt: 0, switchT: 0, spin: 0, zoom: 0, gren: 2, smoke: 1, throwCd: 0, throwAnim: 0, shake: 0, kickP: 0, runFx: 0, crouch: 0, med: 2, healT: 0, onGround: true, crouchLock: false, camY: MAPS[curMap].y || 0, dead: 0, safe: 0, abCd: 0, charge: 0, dashT: 0, stun: 0, rotor: 0, drinkT: 0, throwP: 0, rushT: 0, scratchT: 0, vapeT: 0, puffT: 0, callT: 0, airT: 0, phoneT: 0, punch: 0, noteT: 0 });
+  Object.assign(state, { over: false, wave: 0, score: 0, kills: 0, toSpawn: 0, spawnT: 0, nextWaveT: 0.5, unlocked: 0, burst: 0, ammo: GUNS.map(g => g.mag), reloading: 0, fireCd: 0, recoil: 0, hurt: 0, switchT: 0, spin: 0, zoom: 0, gren: 2, smoke: 1, throwCd: 0, throwAnim: 0, shake: 0, kickP: 0, runFx: 0, crouch: 0, med: 2, healT: 0, onGround: true, crouchLock: false, camY: MAPS[curMap].y || 0, dead: 0, safe: 0, abCd: 0, charge: 0, dashT: 0, stun: 0, airT: 0, noteT: 0 });
   setArms(); equip(state.arms[0], true);
 }
 function startWave() {
@@ -88,7 +88,7 @@ document.addEventListener('mousemove', e => {
   // browsers send one movement per frame, so a slow frame carries a longer swipe: the guard against stray jumps grows with it
   const sens = 0.0022 * look.k * (camera.fov / BASE_FOV), cap = 120 * Math.max(1, Math.min(5, look.ms / 16.7));
   const mx = Math.max(-cap, Math.min(cap, e.movementX || 0)), my = Math.max(-cap, Math.min(cap, e.movementY || 0));
-  if (tac.open) { const w = tacCv.clientWidth || 400; moveTac(mx * look.k / w, my * look.k / w); return; }
+  if (mySpecial().steer(mx * look.k, my * look.k, false)) return;
   player.yaw -= mx * sens; player.pitch -= my * sens;
   player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch));
 });

@@ -111,6 +111,10 @@ function rayWorld(o, d, maxT) {
   }
   return maxT;
 }
+// is there a roof overhead?
+const indoors = (x, z, y) => surfaceAt(x, z, 60, .3) - y > 2;
+// how far to turn from direction b to direction a, the short way round
+const angTo = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 // railings: thin upright pieces that stop people but not bullets [x0, z0, x1, z1, floor, height]; a jump just clears them
 let RAILS = [], RCELL = new Array(N);
 function rail(x0, z0, x1, z1, y, h = .85) { thin({ x0: Math.min(x0, x1) - .04, z0: Math.min(z0, z1) - .04, x1: Math.max(x0, x1) + .04, z1: Math.max(z0, z1) + .04, y0: y - .1, y1: y + h, solid: false }); }

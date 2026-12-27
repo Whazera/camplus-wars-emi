@@ -1,6 +1,6 @@
 // ================= Pools =================
 // sparks: glowing streaks stretched along their flight, all in one draw call
-const sparkMats = { ice: { color: hot(0x9fe4ff, 2.4) }, arc: { color: hot(0x8ff6ff, 2) }, void: { color: hot(0xa050ff, 3) }, wall: { color: hot(0xffb050, 2) }, flesh: { color: hot(0xff2f5e, 1.9) }, fire: { color: hot(0xff7a20, 2) }, acid: { color: hot(0xd8ff3a, 2.6) } };
+const sparkMats = { ice: { color: hot(0x9fe4ff, 2.4) }, arc: { color: hot(0x8ff6ff, 2) }, void: { color: hot(0xa050ff, 3) }, wall: { color: hot(0xffb050, 2) }, flesh: { color: hot(0xff2f5e, 1.9) }, fire: { color: hot(0xff7a20, 2) }, acid: { color: hot(0xd8ff3a, 2.6) }, polenta: { color: hot(0xffb81e, 1.5) } };
 const SPN = 900, sparks = [];
 const sparkMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }), SPN);
 sparkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); sparkMesh.setColorAt(0, new THREE.Color()); sparkMesh.frustumCulled = false; sparkMesh.count = 0; scene.add(sparkMesh);
@@ -41,6 +41,7 @@ for (let i = 0; i < 36; i++) {
 let ringIdx = 0, colIdx = 0;
 function ring(p, r, hex, d) { const o = rings[ringIdx++ % rings.length]; o.m.position.set(p.x, p.y + .06, p.z); o.m.material.uniforms.c.value.setHex(hex); o.t = 0; o.r = r; o.d = d; o.m.visible = true; }
 function column(x, y, z, hex) { const o = columns[colIdx++ % columns.length]; o.m.position.set(x, y, z); o.m.material.uniforms.c.value.setHex(hex); o.t = 0; o.m.visible = true; }
+const _ab = new THREE.Vector3();   // for whoever needs to say where: burst(_ab.set(x, y, z), 'fire', 8)
 const _fm = new THREE.Matrix4(), _fq = new THREE.Quaternion(), _fs = new THREE.Vector3(), _fp = new THREE.Vector3(), _fd = new THREE.Vector3(), _fc = new THREE.Color(), _fz = new THREE.Vector3(0, 0, 1);
 function drawFx(dt) {
   let n = 0;
@@ -104,7 +105,7 @@ for (let i = 0; i < 9; i++) {
   const mat = new THREE.SpriteMaterial({ map: smokeTex, color: 0x7f9ca4, transparent: true, depthWrite: false, opacity: 0 });
   const puffs = [];
   for (let j = 0; j < 7; j++) { const s = new THREE.Sprite(mat); s.visible = false; scene.add(s); puffs.push({ s, ox: 0, oy: 0, oz: 0, k: 1 }); }
-  clouds.push({ mat, puffs, x: 0, y: 0, z: 0, r: 0, life: 0 });
+  clouds.push({ mat, puffs, x: 0, y: 0, z: 0, r: 0, life: 0, own: null });   // own: set by an ability that makes something else of it
 }
 // pickups: plain objects lying there, with no light of their own
 const unlit = m => { const q = m.clone(); if (q.emissive) q.emissive.setHex(0); return q; };
