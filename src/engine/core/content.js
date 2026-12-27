@@ -2,13 +2,14 @@
 // No character, weapon or map is written in the engine. Each one is a folder in src/characters, src/weapons or src/maps that
 // puts itself on one of these lists, and the engine only reads what they say about themselves. While the game runs, one of
 // them is called by its place on the list; in settings and pictures by its id, the name of its folder. Messages to the other
-// players go out many times a second, so there it is a code: the number of its folder, counting all of them. Only people with
-// the same folders can play together (CONTENT, see online.js), so it means the same to everybody.
+// players go out many times a second, so there it is a code: the number of its folder, counting all of them. What a folder
+// makes for the others to see or to feel gets a code too, see online() and damage() in character-kit.js. Only people with the
+// same folders can play together (CONTENT, see online.js), so a code means the same to everybody.
 const CHARS = [], GUNS = [], MAPS = [];
-const content = { folder: '', count: 0 };
+const content = { folder: '', count: 0, made: 0 }, newCode = () => content.count * 1000 + content.made++;
 // called once for every folder. One with a mistake in it is left out, the menu says so, and the game starts without it
 function addFolder(folder, run) {
-  content.folder = folder; content.count++;
+  content.folder = folder; content.count++; content.made = 0;
   try { run(); } catch (e) {
     for (const list of [CHARS, GUNS, MAPS]) for (const q of list.filter(q => q.folder === folder)) list.splice(list.indexOf(q), 1);
     console.error(`src/${folder} was left out of the game:`, e); const p = document.createElement('p'); p.className = 'lost'; p.textContent = `src/${folder} was left out: ${e.message}`; document.getElementById('card').prepend(p);

@@ -12,7 +12,7 @@ for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(MISSILE, propMat), h = h
 function addStrike(x, z, owner) {
   const y = surfaceAt(x, z, 60, .3); if (!(y > -Infinity)) return false; const q = strikes.find(o => !o.on) || strikes[0]; Object.assign(q, { on: true, x, y, z, t: STRIKE_T, owner, ringT: 0, floors: [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].map(([a, b]) => floorsUnder(x + a, z + b)).reduce((a, b) => b.length > a.length ? b : a), whis: false }); q.m.visible = false; _ab.set(x, y + 1, z); sfx(siren, 0, _ab); return true;
 }
-const showStrike = online('strike', (p, x, z) => { if (strikes.filter(q => q.on && q.owner === p.id).length < 4) addStrike(x, z, p.id); });
+const showStrike = online((p, x, z) => { if (strikes.filter(q => q.on && q.owner === p.id).length < 4) addStrike(x, z, p.id); });
 // the floors below a target, so that a strike on a building reaches everyone inside it
 function floorsUnder(x, z) { const o = []; let y = surfaceAt(x, z, 60, .3); for (let k = 0; k < 4; k++) { const f = surfaceAt(x, z, y - 2.1, 0); if (!(f > -Infinity) || f > y - 2) break; if (freeAt(x, z, f + .05, f + 1.6)) o.push(f); y = f; } return o; }
 // how far somebody is from where it falls, or -1 if they are safe from it: outside of its reach, or behind something

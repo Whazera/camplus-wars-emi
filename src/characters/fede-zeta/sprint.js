@@ -2,7 +2,7 @@
 const RUSH_T = 2.4, GREEN = hot(0x62ff8e, 2.4), ranOver = damage('turbo sprint');
 const rush = () => { noise(300, 6200, .4, .5, 'bandpass', 0, .8, .05); tone('sawtooth', 90, 420, .5, .16, 0, .04); thump(150, .5, .18); for (let k = 0; k < 9; k++) thump(95 * vary(.1), .24, .06, .12 + k * .11); };
 function rushFx(x, y, z) { ring({ x, y, z }, 2.4, 0x62ff8e, .4); _ab.set(x, y + .2, z); burst(_ab, 'wall', 7, 6); sfx(rush, 0, _ab); }
-const showRush = online('rush', (p, x, y, z) => rushFx(x, y, z));
+const showRush = online((p, x, y, z) => rushFx(x, y, z));
 let trail = 0;
 function sprint() {
   const P = player.pos; state.rushT = RUSH_T; state.rushX = P.x; state.rushZ = P.z; state.rushHit = new Map(); state.runFx = 2;

@@ -96,14 +96,13 @@ function character(def) {
 //   source   () => the place that arrow points at, for things that hurt by themselves, like a cloud
 //   struck   (b) => what else happens to whoever is hit: a bot, or you when there is no b
 const CAUSES = new Map(), ODD = { code: '', name: 'something odd' };
-function damage(name, more) { const q = Object.assign(usual({ ...more }, { charge: true, blast: false, source: null, struck: null }, 'damage: '), { code: idHere(name), name, ability: true }); CAUSES.set(q.code, q); return q; }
+function damage(name, more) { const q = Object.assign(usual({ ...more }, { charge: true, blast: false, source: null, struck: null }, 'damage: '), { code: newCode(), name, ability: true }); CAUSES.set(q.code, q); return q; }
 
-// Something the others must see too. const show = online('bang', (p, x, y, z) => …) says what their browsers do about it, p
+// Something the others must see too. const show = online((p, x, y, z) => …) says what their browsers do about it, p
 // being whoever it comes from; show(x, y, z) sends it, and show.as(b, x, y, z) sends it for a bot, and does it here as well.
 // What arrives is safe to use: numbers between -999 and 999 with two decimals, texts of 24 letters at most, 0 for what is missing.
 const SIGNALS = new Map(), short = v => typeof v === 'number' ? r2(v) : v;
-function online(name, f) { const id = idHere(name), show = (...a) => ev('b', id, ...a.map(short)); SIGNALS.set(id, f); show.as = (b, ...a) => botEv(b, 'b', id, ...a.map(short)); return show; }
-const idHere = name => content.folder.split('/').pop() + '/' + name;
+function online(f) { const code = newCode(), show = (...a) => ev('b', code, ...a.map(short)); SIGNALS.set(code, f); show.as = (b, ...a) => botEv(b, 'b', code, ...a.map(short)); return show; }
 
 // What you hold while you are this character. All of it is hidden at every frame, then view() shows what is in use
 const hands = [];

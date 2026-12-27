@@ -5,7 +5,7 @@ function makeRotor() { const g = new THREE.Group(), d = new THREE.Mesh(ringGeo, 
 const myRotor = inHand(makeRotor(), scene);
 const whirr = () => { for (let k = 0; k < 26; k++) noise(k % 2 ? 420 : 560, 180, .3 * Math.min(1, (k + 3) / 8) * Math.min(1, (28 - k) / 10), .034, 'lowpass', k * .05, 1.4); tone('sawtooth', 70, 210, .5, .12, 0, .05); tone('sawtooth', 210, 95, .9, .08, .5, .02); noise(400, 2400, .16, .5, 'bandpass', 0, .8, .1); };
 function liftFx(x, y, z) { ring({ x, y, z }, 3.2, 0xbfe8ea, .5); _ab.set(x, y + .25, z); burst(_ab, 'wall', 6, 7); sfx(whirr, 0, _ab); }
-const showLift = online('lift', (p, x, y, z) => liftFx(x, y, z));
+const showLift = online((p, x, y, z) => liftFx(x, y, z));
 function takeOff() {
   const P = player.pos; state.rotor = 1.7; state.crouchLock = false; player.y += .02; player.vy = 11.5; state.onGround = false; state.airT = .01; state.runFx = 1.7;
   liftFx(P.x, player.y, P.z); showLift(P.x, player.y, P.z); rumble(.7, 1, 500);

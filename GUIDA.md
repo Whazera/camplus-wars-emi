@@ -89,7 +89,7 @@ Ogni personaggio ne ha due: `base` (tasto F) torna pronta dopo qualche secondo, 
 | Un oggetto nella tua mano | `const g = inHand(new THREE.Mesh(forma, propMat))` |
 | Un telefono in mano, un colore su tutto lo schermo | `makePhone(immagine)`, `tint(sfondo)` |
 | Una scritta grande, una piccola | `showBanner('Testo', 'sotto')`, `state.note = 'Testo'; state.noteT = 1.4` |
-| **Far vedere agli altri quello che fai** | `const show = online('gong', (p, x, y, z) => { ... })`, poi `show(x, y, z)` |
+| **Far vedere agli altri quello che fai** | `const show = online((p, x, y, z) => { ... })`, poi `show(x, y, z)` |
 | Far fare la stessa cosa a un bot | `show.as(b, x, y, z)`, e per ferire `botArea(...)` o `botDeal(...)` |
 
 Ricorda la riga in grassetto: ogni giocatore vede solo quello che succede nel proprio browser, più quello che gli altri gli mandano con `online`.

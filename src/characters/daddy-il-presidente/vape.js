@@ -8,7 +8,7 @@ function fume(x, y, z, mine) {
 }
 function stepFumes(dt) { for (const f of fumes) { if (!f.s.visible) continue; f.t += dt; const k = f.t / f.d; if (k >= 1) { f.s.visible = false; continue; } f.s.position.x += f.vx * dt; f.s.position.y += f.vy * dt; f.s.position.z += f.vz * dt; f.s.material.rotation += dt * .4; f.s.scale.setScalar(f.z * (.7 + k * 1.3)); f.s.material.opacity = f.k * Math.min(1, k * 6) * (1 - k); } }
 const vapeView = inHand(new THREE.Mesh((() => { const z3 = [0, 0, 0], sk = 0xe2ad86; return forge([[BOX, [0, 0, 0], z3, [.052, .15, .03], 0x2a2440, 0], [BOX, [0, 0, .0155], z3, [.04, .12, .003], 0xc79bff, .8], [BOX, [0, -.062, .017], z3, [.03, .008, .004], 0x7dffc9, 3.5], [new THREE.CylinderGeometry(.011, .017, .05, 10), [0, .098, 0], z3, 1, 0x14141a, 0], [BOX, [-.012, -.03, -.03], z3, [.085, .1, .035], sk, 0], ...[0, 1, 2].map(k => [BOX, [.038, .02 - k * .032, .004], z3, [.024, .026, .05], sk, 0]), limb([-.03, -.08, -.02], [-.1, -.2, .08], .034, .038, 0xf4f1ea), limb([-.1, -.2, .08], [-.22, -.46, .26], .05, .064, 0x17181d)]); })(), propMat));
-const showPuff = online('puff', (p, x, y, z) => sfx(puff, 0, _ab.set(x, y + 1.4, z)));
+const showPuff = online((p, x, y, z) => sfx(puff, 0, _ab.set(x, y + 1.4, z)));
 let owed = 0;   // seconds of smoke still to come out
 function inhale() { const P = player.pos; state.vapeT = VAPE_T; state.vapeTk = .35; state.puffT = 1.2; sfx(puff); showPuff(P.x, player.y, P.z); rumble(.3, .3, 300); }
 function stepVape(dt) {

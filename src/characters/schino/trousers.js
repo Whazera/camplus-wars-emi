@@ -2,7 +2,7 @@
 const FLASH_R = 12;
 const drop = () => { noise(900, 5200, .26, .17, 'bandpass', 0, 2.2, .02); clack(2300, .12, .15); tone('sine', 520, 1500, .2, .15, .14); bell(1976, .1, .34, .24); bell(2637, .07, .3, .3); };
 function flashFx(x, y, z, mine) { ring({ x, y, z }, FLASH_R * .5, 0xffb884, .4); sfx(drop, 0, mine ? undefined : _ab.set(x, y + 1, z).clone()); }
-const showFlash = online('flash', (p, x, y, z) => { p.moonT = 1.3; flashFx(x, y, z); dazzle(x, y, z, FLASH_R, p.id); });
+const showFlash = online((p, x, y, z) => { p.moonT = 1.3; flashFx(x, y, z); dazzle(x, y, z, FLASH_R, p.id); });
 function flash() {
   const P = player.pos; state.moonT = 1; state.warpT = 1; state.burst = 0; flashFx(P.x, player.y, P.z, true); if (dazzle(P.x, player.y, P.z, FLASH_R, '')) hitFeedback(1);
   showFlash(P.x, player.y, P.z); rumble(.3, .6, 200);

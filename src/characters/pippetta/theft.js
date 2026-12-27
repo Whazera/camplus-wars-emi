@@ -9,7 +9,7 @@ const FOOD = (() => { const S = new THREE.SphereGeometry(1, 10, 8), cy = (a, b, 
 const snacks = []; for (let i = 0; i < 15; i++) { const m = new THREE.Mesh(FOOD[i % 3], propMat); m.visible = false; scene.add(m); snacks.push({ m, t: 1, a: new THREE.Vector3(), to: null, d: .55 }); }
 // to: whose hand they end up in, null for yours
 function throwSnack(x, y, z, to) { for (let k = 0; k < 3; k++) { const s = snacks.find(q => q.t >= 1); if (!s) return; s.t = -k * .14; s.a.set(x + (Math.random() - .5) * .5, y + Math.random() * .4, z + (Math.random() - .5) * .5); s.to = to; s.m.visible = true; } }
-const showTheft = online('theft', (p, ...at) => { for (let i = 0; i + 2 < Math.min(at.length, 9); i += 3) throwSnack(at[i], at[i + 1], at[i + 2], p); });
+const showTheft = online((p, ...at) => { for (let i = 0; i + 2 < Math.min(at.length, 9); i += 3) throwSnack(at[i], at[i + 1], at[i + 2], p); });
 function steal() {
   const P = player.pos, o = camera.position, got = enemies.filter(e => !e.dying && Math.hypot(e.pos.x - P.x, e.y - player.y, e.pos.z - P.z) < 9 && segLOS(o.x, o.y, o.z, e.pos.x, e.y + 1.1, e.pos.z)).sort((a, b) => Math.hypot(a.pos.x - P.x, a.pos.z - P.z) - Math.hypot(b.pos.x - P.x, b.pos.z - P.z)).slice(0, 3);
   if (!got.length) { sfx('click'); state.note = 'No one close enough to rob'; state.noteT = 1.2; return false; }

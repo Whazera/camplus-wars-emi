@@ -4,7 +4,7 @@ feedTex.repeat.set(1, .5);
 const phone = makePhone(feedTex);
 const jingle = () => { [659, 988, 784, 1175].forEach((f, k) => bell(f, .14, .16, k * .075)); noise(1600, 3800, .14, .3, 'bandpass', 0, 1.3, .05); thump(110, .55, .35); };
 function scrollFx(x, y, z) { for (let k = 0; k < 3; k++) setTimeout(() => { ring({ x, y: y + k * .5, z }, 9, [0xff2f6e, 0x2ff0dc, 0xffb01e][k], .6); }, k * 110); _ab.set(x, y + 1.2, z); burst(_ab, 'void', 6, 12); shock(_ab, 4); sfx(jingle, 0, _ab); }
-const showScroll = online('scroll', (p, x, y, z) => scrollFx(x, y, z));
+const showScroll = online((p, x, y, z) => scrollFx(x, y, z));
 function scroll() {
   const P = player.pos; scrollFx(P.x, player.y, P.z); state.phoneT = 1.1;
   let n = 0; for (const e of enemies) if (!e.dying && Math.hypot(e.pos.x - P.x, e.y - player.y, e.pos.z - P.z) < 9) { stunFoe(e, 3, .8); n++; } if (n) hitFeedback(1);

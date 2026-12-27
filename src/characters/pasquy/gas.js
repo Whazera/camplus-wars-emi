@@ -6,7 +6,7 @@ const parp = () => { let t = 0, f = 128; for (let k = 0; k < 17; k++) { const d 
 const isGas = c => c.life > 0 && !!c.own && c.own.what === toxic;
 // by: '' for yours, otherwise the id of whoever made it
 function letGo(x, y, z, by) { const c = popSmoke({ x, y: y + .6, z }, true); c.own = { what: toxic, by, tk: .25, map: 'rgba(170,205,50,.6)' }; c.life = 7; c.mat.color.setHex(0x9dbb2a); sfx(parp, 0, { x, y: y + .8, z }); }
-const showGas = online('gas', (p, x, y, z) => letGo(x, y, z, p.id));
+const showGas = online((p, x, y, z) => letGo(x, y, z, p.id));
 function fart() { const P = player.pos; letGo(P.x, player.y, P.z, ''); showGas(P.x, player.y, P.z); rumble(.5, .2, 350); }
 function botFart(b, { d3 }) { if (d3 > 9) return false; showGas.as(b, b.pos.x, b.y, b.pos.z); }
 function nearestGas() { let n = null, nd = 8; for (const c of clouds) if (isGas(c)) { const d = Math.hypot(c.x - player.pos.x, c.z - player.pos.z); if (d < nd) { nd = d; n = c; } } return n; }

@@ -19,7 +19,7 @@ for (let i = 0; i < 12; i++) {
 }
 // owner: '' for yours, otherwise the id of whoever fired. Yours do the damage here, those of the bots where the bots are run
 function lob(o, v, owner) { const b = blobs.find(q => !q.alive); if (!b) return; b.alive = b.m.visible = true; b.owner = owner; b.t = 0; b.m.position.copy(o); b.v.copy(v); }
-const showShot = online('shot', (p, x, y, z, vx, vy, vz) => { sfx(bang, 0, _na.set(x, y, z)); lob(_na, _nd.set(vx, vy, vz).clampLength(0, 32), p.id); });
+const showShot = online((p, x, y, z, vx, vy, vz) => { sfx(bang, 0, _na.set(x, y, z)); lob(_na, _nd.set(vx, vy, vz).clampLength(0, 32), p.id); });
 function shootCannon() {
   state.recoil = 1; aimDir(0, _dir); const o = spawnPoint(_dir, .8).clone(); o.y -= .12; const v = _dir.clone().multiplyScalar(27); v.y += 2.2;
   lob(o, v, ''); showShot(o.x, o.y, o.z, v.x, v.y, v.z); state.kickP = Math.min(.35, state.kickP + .07); rumble(1, .5, 180); sfx(bang);

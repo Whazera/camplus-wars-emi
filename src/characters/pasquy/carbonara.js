@@ -11,9 +11,9 @@ for (let i = 0; i < 24; i++) { const m = new THREE.Mesh(PLATE_GEO, propMat); m.v
 const gone = q => { q.on = q.m.visible = false; };
 // owner: '' for yours, otherwise the id of whoever threw it
 function throwPlate(id, x, y, z, vx, vy, vz, owner) { const q = plates.find(o => !o.on) || plates[0]; Object.assign(q, { on: true, id, owner, down: false, t: 0, armed: false }); q.m.visible = true; q.m.position.set(x, y, z); q.m.rotation.set(0, Math.random() * 6, 0); q.v.set(vx, vy, vz).clampLength(0, 25); }
-const showPlate = online('plate', (p, id, x, y, z, vx, vy, vz) => throwPlate(id, x, y, z, vx, vy, vz, p.id));
+const showPlate = online((p, id, x, y, z, vx, vy, vz) => throwPlate(id, x, y, z, vx, vy, vz, p.id));
 function bangFx(q, x, y, z) { const p = new THREE.Vector3(x, y + .35, z); gone(q); explode(p, 4.6, 0, 0, true); burst(p, 'polenta', 23, 14); burst(p, 'flesh', 6, 9); ring({ x, y, z }, 5, 0xffd25a, .5); sfx(clatter, 1, p); return p; }
-const showBang = online('bang', (p, id, x, y, z) => { const q = plates.find(o => o.on && o.owner === p.id && o.id === id); if (q) bangFx(q, x, y, z); });
+const showBang = online((p, id, x, y, z) => { const q = plates.find(o => o.on && o.owner === p.id && o.id === id); if (q) bangFx(q, x, y, z); });
 function serve() {
   state.throwP = .3; aimDir(0, _dir); const o = spawnPoint(_dir, .6).clone(), v = _dir.clone().multiplyScalar(13), id = 'p' + ++plateN; o.y -= .15; v.y += 3;
   throwPlate(id, o.x, o.y, o.z, v.x, v.y, v.z, ''); showPlate(id, o.x, o.y, o.z, v.x, v.y, v.z); sfx('throw');

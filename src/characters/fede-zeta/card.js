@@ -17,7 +17,7 @@ function paintCard(k) {   // k: 0..1 how much is scratched off
 const cardView = inHand(new THREE.Group()), cardCoin = new THREE.Mesh(new THREE.CylinderGeometry(.021, .021, .005, 20), new THREE.MeshStandardMaterial({ color: 0xffc83a, roughness: .25, metalness: .9, emissive: 0x5a3a00 }));
 { const sk = 0xdba57c, h = new THREE.Mesh(forge([[BOX, [0, 0, -.004], [0, 0, 0], [.256, .18, .005], 0xf4ead0, 0], [BOX, [-.132, -.03, .01], [0, 0, .25], [.05, .032, .024], sk, 0], ...[0, 1, 2].map(k => [BOX, [-.12, -.06 + k * .034, -.017], [0, 0, 0], [.07, .03, .022], sk, 0]), limb([-.14, -.09, -.02], [-.3, -.42, .2], .044, .06, sk), ...[...Array(9).keys()].map(k => [new THREE.ConeGeometry(.006, .034, 4), [-.165 - k * .014 + (k % 2) * .03, -.14 - k * .028, .02 + k * .018], [1.2, 0, k], 1, 0x14141a, 0])]), propMat), f = new THREE.Mesh(new THREE.PlaneGeometry(.25, .172), new THREE.MeshBasicMaterial({ map: cardTex, color: hot(0xffffff, .95), fog: false }));
   f.position.z = .001; cardCoin.rotation.x = 1.2; cardView.add(h, f, cardCoin); }
-const showWin = online('win', (p, x, y, z) => { column(x, y, z, 0xffc83a); sfx(jackpot, 0, _ab.set(x, y + 1, z)); });
+const showWin = online((p, x, y, z) => { column(x, y, z, 0xffc83a); sfx(jackpot, 0, _ab.set(x, y + 1, z)); });
 function scratch() { state.scratchT = 1.9; card.win = Math.random() < WIN_P; card.signs = [['7', '3', '7'], ['7', '7', '4'], ['2', '7', '7'], ['9', '5', '7']][Math.random() * 4 | 0]; paintCard(0); sfx(scrape); }
 function win() { const P = player.pos; state.ammo = GUNS.map(g => g.mag); state.reloading = 0; sfx(jackpot); ring({ x: P.x, y: player.y, z: P.z }, 4, 0xffc83a, .5); showWin(P.x, player.y, P.z); rumble(.8, .8, 400); }
 function stepCard(dt) {

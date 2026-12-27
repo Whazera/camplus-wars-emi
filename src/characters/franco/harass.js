@@ -11,7 +11,7 @@ function spotFront(x, z, y, yaw) {
   return null;
 }
 function warpFx(x, y, z, X, Y, Z) { column(x, y, z, PINK); ring({ x, y, z }, 1.6, PINK, .35); column(X, Y, Z, PINK); ring({ x: X, y: Y, z: Z }, 2.2, PINK, .45); _ab.set(X, Y + 1.1, Z); burst(_ab, 'void', 10, 5); sfx(psst, 0, _ab.clone()); }
-const showWarp = online('warp', (p, x, y, z, X, Y, Z) => { p.pos.x = p.nx = X; p.y = p.ny = Y; p.pos.z = p.nz = Z; p.vx = p.vz = 0; warpFx(x, y, z, X, Y, Z); });
+const showWarp = online((p, x, y, z, X, Y, Z) => { p.pos.x = p.nx = X; p.y = p.ny = Y; p.pos.z = p.nz = Z; p.vx = p.vz = 0; warpFx(x, y, z, X, Y, Z); });
 function harass() {   // whoever is nearest the crosshair and in plain sight
   const o = camera.position; let best = null, bd = 9, far = false; camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ'); camera.updateMatrixWorld();
   for (const e of enemies) { if (e.dying) continue; const c = chest(e), d = c.distanceTo(o); _tv.copy(c).project(camera); if (_tv.z > 1 || Math.abs(_tv.x) > .96 || Math.abs(_tv.y) > .96) continue; const q = Math.hypot(_tv.x * camera.aspect, _tv.y); if (q >= bd || !segLOS(o.x, o.y, o.z, c.x, c.y, c.z) || smokeBlocks(o.x, o.y, o.z, c.x, c.y, c.z)) continue; if (d > WARP_R) { far = true; continue; } bd = q; best = e; }

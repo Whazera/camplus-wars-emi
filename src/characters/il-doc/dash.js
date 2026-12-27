@@ -3,7 +3,7 @@
 const BLUR = hot(0x2ff0dc, 2.6), dashed = damage('bionic dash');
 const whoosh = () => { noise(500, 5200, .34, .22, 'bandpass', 0, 1.1, .03); tone('sawtooth', 140, 760, .17, .1); clack(2200, .2); thump(180, .4, .14); };
 function dashFx(x, y, z, dx, dz) { for (let k = 0; k < 6; k++) { const o = (Math.random() - .5) * .7, h = .25 + Math.random() * .9; beam(x - dz * o, y + h, z + dx * o, x + dx * 7.5 - dz * o, y + h, z + dz * 7.5 + dx * o, .025, BLUR, .3 + Math.random() * .2); } ring({ x, y, z }, 1.7, 0x2ff0dc, .35); }
-const showDash = online('dash', (p, x, y, z, dx, dz) => dashFx(x, y, z, num(dx, -1, 1), num(dz, -1, 1)));
+const showDash = online((p, x, y, z, dx, dz) => dashFx(x, y, z, num(dx, -1, 1), num(dz, -1, 1)));
 function dash() {
   const P = player.pos, way = pushedWay(); state.dashX = way.x; state.dashZ = way.z; state.dashT = .2; state.dashHit = new Set(); state.runFx = 2.2;
   dashFx(P.x, player.y, P.z, way.x, way.z); showDash(P.x, player.y, P.z, way.x, way.z); sfx(whoosh); rumble(.5, .8, 160);

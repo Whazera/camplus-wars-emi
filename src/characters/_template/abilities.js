@@ -7,7 +7,7 @@ const REACH = 6, stroke = damage('gong', { charge: false });   // what the other
 const gongSound = () => { bell(150, .9, 1.6); bell(233, .4, 1.1); thump(80, .7, .4); };
 // what a stroke looks and sounds like. Your browser does this by itself, the others when showGong tells them
 const gongFx = (x, y, z) => { for (const r of [.4, .7, 1]) ring({ x, y: y + .1, z }, REACH * r, 0xffc24a, .3 + r * .3); };
-const showGong = online('gong', (p, x, y, z) => { gongFx(x, y, z); sfx(gongSound, 0, { x, y, z }); });
+const showGong = online((p, x, y, z) => { gongFx(x, y, z); sfx(gongSound, 0, { x, y, z }); });
 function strike() {
   const { x, z } = player.pos, y = player.y; state.recoil = 1;
   gongFx(x, y, z); sfx(gongSound); showGong(x, y, z); areaHit({ x, y: y + .8, z }, REACH, 60, 0, stroke);
