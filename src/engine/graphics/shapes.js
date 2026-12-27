@@ -18,7 +18,11 @@ function forge(parts) {
   o.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); o.setAttribute('glow', new THREE.Float32BufferAttribute(G, 1));
   return o;
 }
-const BOX = new THREE.BoxGeometry(1, 1, 1);
+// shapes to weld, and short names for what the lists repeat most
+const BOX = new THREE.BoxGeometry(1, 1, 1), BALL = new THREE.SphereGeometry(1, 14, 10), AS_IS = [0, 0, 0], QUARTER = Math.PI / 2, INK = 0x14141a, WHITE = 0xf4f1ea;
+const pipe = (top, bottom, height, sides = 10) => new THREE.CylinderGeometry(top, bottom, height, sides);
+const cone = (radius, height, sides = 6) => new THREE.ConeGeometry(radius, height, sides);
+const hoop = (radius, thick, arc = 6.284) => new THREE.TorusGeometry(radius, thick, 6, 18, arc);
+const both = f => [...f(-1), ...f(1)];   // the same thing on either side
 // a rod from a to b, r1 thick at the start and r2 at the end
 const limb = (a, b, r1, r2, c) => { const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), L = d.length(), e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); return [new THREE.CylinderGeometry(r2, r1, L, 8), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], [e.x, e.y, e.z], 1, c, 0]; };
-

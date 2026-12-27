@@ -16,7 +16,7 @@ const cardView = new THREE.Group(), cardCoin = new THREE.Mesh(new THREE.Cylinder
   f.position.z = .001; cardCoin.rotation.x = 1.2; cardView.add(h, f, cardCoin); cardView.visible = false; camera.add(cardView); NOMIRROR.push(cardView); }
 function doRushFx(x, y, z) { ring({ x, y, z }, 2.4, 0x62ff8e, .4); _ab.set(x, y + .2, z); burst(_ab, 'wall', 7, 6); sfx('rush', 0, _ab); }
 function rushTrail(x, y, z, dx, dz) { for (let k = 0; k < 2; k++) { const o = (Math.random() - .5) * .8, h = .2 + Math.random() * 1.4; beam(x - dz * o, y + h, z + dx * o, x - dx * 3.4 - dz * o, y + h, z - dz * 3.4 + dx * o, .022, RUSHCOL, .22 + Math.random() * .14); } }
-function winCard() { const P = player.pos; state.spT = CHARS[5].time; state.ammo = GUNS.map(g => g.mag); state.reloading = 0; showBanner('Winner!', `Immortal for ${CHARS[5].time} seconds, endless ammo`); bannerT = 1.4; sfx('jackpot'); ring({ x: P.x, y: player.y, z: P.z }, 4, 0xffc83a, .5); ev('b', 6, r2(P.x), r2(player.y), r2(P.z)); rumble(.8, .8, 400); updateHUD(); }
+function winCard() { const P = player.pos; state.spT = CHARS[5].special.time; state.ammo = GUNS.map(g => g.mag); state.reloading = 0; showBanner('Winner!', `Immortal for ${CHARS[5].special.time} seconds, endless ammo`); bannerT = 1.4; sfx('jackpot'); ring({ x: P.x, y: player.y, z: P.z }, 4, 0xffc83a, .5); ev('b', 6, r2(P.x), r2(player.y), r2(P.z)); rumble(.8, .8, 400); updateHUD(); }
 function stepFede(dt) {
   const P = player.pos;
   if (state.dead > 0) state.rushT = state.scratchT = 0;

@@ -26,11 +26,7 @@ export function folders(kind) {
 }
 
 // taken by tools/pictures.mjs
-function pictures() {
-  const dir = path.join(ROOT, 'src/assets/pictures');
-  return Object.fromEntries([...(fs.existsSync(dir) ? fs.readdirSync(dir).sort() : []).filter(f => f.endsWith('.webp')).map(f => [f.slice(0, -5), fs.readFileSync(path.join(dir, f))]),
-    ...Object.keys(KINDS).flatMap(folders).filter(q => q.picture).map(q => [q.folder, fs.readFileSync(path.join(ROOT, q.picture))])]);
-}
+const pictures = () => Object.fromEntries(Object.keys(KINDS).flatMap(folders).filter(q => q.picture).map(q => [q.folder, fs.readFileSync(path.join(ROOT, q.picture))]));
 
 // three.js with only the parts the game mentions as THREE.Something, about two thirds of the whole. A name that three.js
 // does not have stops the build here instead of failing in front of a player.

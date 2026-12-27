@@ -70,11 +70,11 @@ function poseBody(b, k, sw) {
   b.tag.position.y = b.tagY - .5 * k;
 }
 function makeBody(p) {
-  const geo = heroGeo(PCOL[p.col], p.ch, p.ch === 1 && p.sp), g = new THREE.Group(), mat = droneMat(.08, .6); mat.userData.dis.value = 0;
-  const torso = new THREE.Mesh(geo.body, mat); g.add(torso); const l1 = bentLeg(geo.l1, mat), l2 = bentLeg(geo.l2, mat), lw = geo.s > 1 ? .22 : p.ch === 1 ? .17 : p.ch === 7 ? .18 : .13; l1.position.set(-lw, .87, 0); l2.position.set(lw, .87, 0); g.add(l1, l2); g.scale.setScalar(geo.s);
+  const geo = bodyOf(p.ch, PCOL[p.col], '', p.sp), g = new THREE.Group(), mat = droneMat(.08, .6); mat.userData.dis.value = 0;
+  const torso = new THREE.Mesh(geo.body, mat); g.add(torso); const l1 = bentLeg(geo.legs[0], mat), l2 = bentLeg(geo.legs[1], mat), lw = geo.stance; l1.position.set(-lw, .87, 0); l2.position.set(lw, .87, 0); g.add(l1, l2); g.scale.setScalar(geo.size);
   const arm = new THREE.Group(); arm.position.set(0, 1.2, .16); g.add(arm); const tag = tagSprite(); g.add(tag);
   g.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(g);
-  p.body = { g, mat, torso, cr: 0, tagY: tag.position.y, l1, l2, arm, tag, wp: -1, walk: 0, col: p.col, s: geo.s, ogre: p.ch === 1 && p.sp };
+  p.body = { g, mat, torso, cr: 0, tagY: tag.position.y, l1, l2, arm, tag, wp: -1, walk: 0, col: p.col, pose: '', s: geo.size, ogre: p.ch === 1 && p.sp };
   if (p.ch === 3) { const r = p.body.rotor = makeRotor(); r.position.set(0, .97, .19); r.scale.setScalar(.3); g.add(r); }
   // looks like a drone to the weapons, so every gun works on players in deathmatch
   p.foe = { isPlayer: true, peer: p, pos: p.pos, y: 0, sc: 1, hp: 100, dying: 0, chill: 0, frozen: 0, stunT: 0, T: { score: 0 }, type: 'grunt', mat, g };
@@ -256,7 +256,7 @@ function readPeers() {
       p.q = sn; p.v = num(s.v, 0, 1e6) | 0; p.sees = Array.isArray(s.sn) ? s.sn.slice(0, 40).map(String) : []; const ts = num(s.ts, 0, 1e12), dtN = ts && p.ts && ts > p.ts ? Math.max(.015, Math.min(1, (ts - p.ts) / 1000)) : Math.max(.03, (now - p.at) / 1000); p.at = now; p.ts = ts;
       if (Array.isArray(s.ec) && NET.me) { const me = tagOf(NET.me); for (let i = 0; i + 2 < Math.min(24, s.ec.length); i += 3) if (s.ec[i] === me) { const rt = now - num(s.ec[i + 1], 0, 1e12) - num(s.ec[i + 2], 0, 1e6); if (rt >= 0 && rt < 5000) { p.pings.push(rt); if (p.pings.length > 15) p.pings.shift(); p.ping = p.pings.slice().sort((a, b) => a - b)[p.pings.length >> 1]; } } }
       p.n = clean(s.n, NAME_MAX * 4).slice(0, NAME_MAX); const was = p.g; p.ct = String(s.ct || '').slice(0, 12); p.other = p.v !== NETV || p.ct !== CONTENT; p.g = !p.other && (s.gm === 'coop' || s.gm === 'dm') ? s.gm : '';
-      if (p.other && p.warned !== p.v + p.ct) { p.warned = p.v + p.ct; sys(p.v < NETV ? `${nameOf(p)} has an older version. To play together, they need to close and reopen the game` : p.v > NETV ? `There is a newer version. To play with ${nameOf(p)}, close and reopen the game` : `${nameOf(p)} has other characters, weapons or maps. To play together, you both need to close the game and open it from the same link`); } p.away = !!s.aw; p.t0 = num(s.t0, 0, 1e14); p.rd = num(s.rd, 1, 1e6) | 0; p.k = num(s.k, 0, 9999) | 0; p.mp = Math.max(0, placeOf(MAPS, s.mp)); const nch = num(s.ch, 0, CHARS.length - 1) | 0; if (nch !== p.ch) { p.ch = nch; dropBody(p); } p.d = num(s.d, 0, 9999) | 0; const col = num(s.col, 0, 7) | 0; if (col !== p.col) { p.col = col; dropBody(p); }
+      if (p.other && p.warned !== p.v + p.ct) { p.warned = p.v + p.ct; sys(p.v < NETV ? `${nameOf(p)} has an older version. To play together, they need to close and reopen the game` : p.v > NETV ? `There is a newer version. To play with ${nameOf(p)}, close and reopen the game` : `${nameOf(p)} has other characters, weapons or maps. To play together, you both need to close the game and open it from the same link`); } p.away = !!s.aw; p.t0 = num(s.t0, 0, 1e14); p.rd = num(s.rd, 1, 1e6) | 0; p.k = num(s.k, 0, 9999) | 0; p.mp = Math.max(0, placeOf(MAPS, s.mp)); const nch = Math.max(0, placeOf(CHARS, s.ch)); if (nch !== p.ch) { p.ch = nch; dropBody(p); } p.d = num(s.d, 0, 9999) | 0; const col = num(s.col, 0, 7) | 0; if (col !== p.col) { p.col = col; dropBody(p); }
       if (was !== p.g && !first && p.g) sys(`${nameOf(p)} joined ${p.g === 'dm' ? 'deathmatch' : 'co-op'}`);
       const a = s.p;
       if (Array.isArray(a)) {

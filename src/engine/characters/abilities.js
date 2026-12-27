@@ -30,17 +30,17 @@ function useBase() {
   } else {
     doGas(P.x, player.y, P.z, false); ev('b', 3, r2(P.x), r2(player.y), r2(P.z)); rumble(.5, .2, 350);
   }
-  state.abCd = C.cd; updateHUD();
+  state.abCd = C.base.wait; updateHUD();
 }
 function useSpecial() {
   if (state.dead > 0 || state.stun > 0) return; if (hero.ch === 6 && state.spT > 0) { if (tac.open) { endSpecial(); sfx('hangup'); updateHUD(); } return; }
   if (hero.ch === SCHINO && state.spT > 0) { toggleGun(); return; }
   if (state.spT > 0 || state.scratchT > 0 || state.charge < 100) { sfx('click'); return; }
-  if (hero.ch === SCHINO) { if (!state.onGround) { sfx('click'); state.note = 'Land first'; state.noteT = 1; return; } state.charge = 0; state.spT = CHARS[SCHINO].time; hero.tur = gunSpot(player.pos.x, player.y, player.pos.z, player.yaw); hero.tur.py = player.y; state.reloading = 0; state.burst = 0; state.zoom = 0; state.moonT = 0; state.fireCd = .45; sfx('pizzaup'); showBanner('Pizza gun', `Fire away. ${padKeys()[1]} to leave it`); bannerT = 1.4; NET.sendT = 0; updateHUD(); return; }
-  if (hero.ch === 6) { state.charge = 0; state.spT = CHARS[6].time; state.pol = 3; state.callT = 1; state.reloading = 0; state.clickT = 0; sfx('ringtone'); showBanner('Business call', 'Choose where the missiles land'); bannerT = 1; updateHUD(); return; }
-  if (hero.ch === 7) { state.charge = 0; state.spT = CHARS[7].time; hero.songT = hero.songD = 0; showBanner('<span style=font-size:.55em>Esplosioni di allegria</span>', 'No one near you can shoot'); bannerT = 1; updateHUD(); return; }
+  if (hero.ch === SCHINO) { if (!state.onGround) { sfx('click'); state.note = 'Land first'; state.noteT = 1; return; } state.charge = 0; state.spT = CHARS[SCHINO].special.time; hero.tur = gunSpot(player.pos.x, player.y, player.pos.z, player.yaw); hero.tur.py = player.y; state.reloading = 0; state.burst = 0; state.zoom = 0; state.moonT = 0; state.fireCd = .45; sfx('pizzaup'); showBanner('Pizza gun', `Fire away. ${padKeys()[1]} to leave it`); bannerT = 1.4; NET.sendT = 0; updateHUD(); return; }
+  if (hero.ch === 6) { state.charge = 0; state.spT = CHARS[6].special.time; state.pol = 3; state.callT = 1; state.reloading = 0; state.clickT = 0; sfx('ringtone'); showBanner('Business call', 'Choose where the missiles land'); bannerT = 1; updateHUD(); return; }
+  if (hero.ch === 7) { state.charge = 0; state.spT = CHARS[7].special.time; hero.songT = hero.songD = 0; showBanner('<span style=font-size:.55em>Esplosioni di allegria</span>', 'No one near you can shoot'); bannerT = 1; updateHUD(); return; }
   if (hero.ch === 5) { state.charge = 0; state.scratchT = 1.9; state.cardWin = Math.random() < WIN_P; state.cardSy = [['7', '3', '7'], ['7', '7', '4'], ['2', '7', '7'], ['9', '5', '7']][Math.random() * 4 | 0]; paintCard(0); sfx('scratch'); return; }
-  const C = CHARS[hero.ch], P = player.pos; state.charge = 0; state.spT = C.time; state.airT = 0; state.reloading = 0; showBanner(C.special, ['Fire to launch', 'Jump to crush, fire to punch', 'Picci has your back', 'No reloading, harder hits', 'Fire to throw a plate'][hero.ch]); bannerT = 1.4; if (hero.ch === 0 || hero.ch === 4) sfx('unlock');
+  const C = CHARS[hero.ch], P = player.pos; state.charge = 0; state.spT = C.special.time; state.airT = 0; state.reloading = 0; showBanner(C.special.name, ['Fire to launch', 'Jump to crush, fire to punch', 'Picci has your back', 'No reloading, harder hits', 'Fire to throw a plate'][hero.ch]); bannerT = 1.4; if (hero.ch === 0 || hero.ch === 4) sfx('unlock');
   if (hero.ch === 0) { state.pol = 5; state.fireCd = .4; } else if (hero.ch === 1) { player.hp = Math.min(maxHp(), player.hp + 40); column(P.x, player.y, P.z, 0xb08cff); burst(_ab.set(P.x, player.y + 1, P.z), 'void', 20, 8); sfx('ogre'); } else if (hero.ch === 3) { state.drinkT = 1.15; state.ammo = GUNS.map(g => g.mag); player.hp += 25; sfx('beer'); } else if (hero.ch === 4) { state.pol = 3; state.fireCd = .4; } else { hero.picT = .8; hero.picHp = PIC_HP; sfx('picci'); }
   updateHUD();
 }
@@ -102,8 +102,8 @@ let abKey = '';
 function drawAbil() {
   const C = CHARS[hero.ch], rdy = state.abCd <= 0, act = state.spT > 0, full = state.charge >= 100;
   let a = rdy ? 'Ready' : Math.ceil(state.abCd) + ' s', b = act ? (state.pol ? state.pol + ' left' : Math.ceil(state.spT) + ' s' + (hero.ch === 2 ? ', ' + Math.max(0, Math.ceil(hero.picHp)) + ' hp' : '')) : full ? 'Ready' : Math.floor(state.charge) + '%';
-  $('abA').style.setProperty('--f', rdy ? 1 : 1 - state.abCd / C.cd); $('abB').style.setProperty('--f', act ? state.spT / C.time : state.charge / 100);
+  $('abA').style.setProperty('--f', rdy ? 1 : 1 - state.abCd / C.base.wait); $('abB').style.setProperty('--f', act ? state.spT / C.special.time : state.charge / 100);
   if (state.scratchT > .6) b = 'Scratching';
-  const k = [hero.ch, a, b, rdy, act, full].join(); if (k === abKey) return; abKey = k; $('abAn').textContent = C.base; $('abAs').textContent = a; $('abBn').textContent = C.special; $('abBs').textContent = b; $('abA').classList.toggle('ready', rdy); $('abB').classList.toggle('ready', full || act);
+  const k = [hero.ch, a, b, rdy, act, full].join(); if (k === abKey) return; abKey = k; $('abAn').textContent = C.base.name; $('abAs').textContent = a; $('abBn').textContent = C.special.name; $('abBs').textContent = b; $('abA').classList.toggle('ready', rdy); $('abB').classList.toggle('ready', full || act);
 }
 
