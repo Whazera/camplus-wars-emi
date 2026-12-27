@@ -111,6 +111,7 @@
   .go:focus-visible { background: #fff; outline: 3px solid var(--hot); outline-offset: -6px; }
   .card .padhead { font-size: 19px; font-weight: 900; font-stretch: 110%; color: var(--ink); margin: 18px 0 8px; }
   .card .padline { font-size: 16px; color: var(--acid); font-weight: 600; margin: 0 0 16px; }
+  .card .lost { max-width: none; padding: 8px 12px; background: #8e1420; color: #fff; }
   .chars { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 5px; max-width: 620px; margin: 0 0 12px; }
   .char { padding: 0 0 7px; border: 0; background: rgba(190,240,236,.1); color: var(--ink); font-family: var(--font); font-stretch: 80%; cursor: pointer; text-align: center; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
   .char img { display: block; height: 90px; width: 100%; object-fit: cover; object-position: 50% 30%; background: linear-gradient(180deg, rgba(47,240,220,.3), rgba(3,20,25,.1)); }

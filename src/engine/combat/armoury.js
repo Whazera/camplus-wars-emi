@@ -2,6 +2,7 @@
 // Every weapon folder has been read by now: puts them in order and builds each model once.
 sortShelf(GUNS);
 const inSlot = s => GUNS.map((g, i) => i).filter(i => GUNS[i].slot === s), PRIM = inSlot('primary'), SECO = inSlot('secondary'), KNIFE = inSlot('knife')[0];
+if (!PRIM.length || !SECO.length || KNIFE === undefined) throw Error('The game needs at least a primary weapon, a secondary one and a knife');
 // the wave modes hand these out in order; deathmatch lets you choose instead
 const LADDER = GUNS.map((g, i) => i).filter(i => !GUNS[i].melee && GUNS[i].unlock < Infinity).sort((a, b) => GUNS[a].unlock - GUNS[b].unlock);
 const gunModels = GUNS.map(wp => {

@@ -3,13 +3,20 @@
 // A character only writes down what is particular about it. This is everything it can say, with what the game assumes when it
 // says nothing. s is whoever it is about, you (state) or a bot (b): both keep their values under the same names.
 const no = () => false, nothing = () => {};
+// how people move, until an ability says otherwise in its body
+const MOVES = {
+  duck: true,                                               // can they crouch
+  load: 0, run: 0,                                          // how fast they go, instead of what their gun allows; a speed in metres a second that nothing slows down
+  air: 1, jump: 5.2, gravity: 15, fall: 30,                 // how much faster they are off the ground, how they jump and how they fall
+  tall: 0, sway: 0, fx: 0                                   // metres added to the height of the eyes; how much the view rocks, and how much it stretches while moving
+};
 const USUAL = {
   // the basic ability
   base: {
     name: '?', about: '', wait: 8,
     use: nothing,          // what the key does. Answer false when it could not be used: then there is nothing to wait for
     on: no,                // for an ability that lasts: s => s.something > 0
-    body: null,            // how they move meanwhile, see MOVES in characters.js
+    body: null,            // how they move meanwhile: whatever is not like in MOVES, for example { jump: 8 }
     near: false,           // bots run up to people meanwhile
     glow: 0                // the colour the others see on them meanwhile
   },
@@ -55,11 +62,12 @@ const USUAL = {
     load: 0                                                 // how fast they go during the special, compared with empty hands
   }
 };
-const usual = (q, all) => { for (const k in all) if (!(k in q)) q[k] = all[k]; return q; };
+const BOT_SHEET = botSheet();
 
 function character(def) {
   const c = shelve(CHARS, {
-    name: '?', photo: {}, look: {}, base: {}, special: {}, bot: {},
+    name: '',                                               // needed, like look.build
+    photo: {}, look: {}, base: {}, special: {}, bot: {},    // photo and look are explained below, the others above
     own: {}, timers: [],                                    // values of its own, back to these at the start of every life; and countdowns, which the game runs
     step: nothing,                                          // (dt) at every frame, whoever you are: what it leaves around the map
     view: nothing,                                          // (dt) at every frame while you are it: what you hold
@@ -69,10 +77,16 @@ function character(def) {
     pose: () => '', bare: no,                               // (p) => a pose from its body.js; (p, pose) => are the hands empty?
     share: () => null, read: list => list                   // (s) => a short list the others need to know; (list) => p.shared on their side
   }, def);
-  for (const k in USUAL) c[k] = usual(c[k], USUAL[k]);
-  c.photo = { tint: 0x2f9fb0, turn: -.25, ...c.photo };     // for the picture in the menu: colour of the clothes, which way it looks
-  c.look = { skin: 0xeebb98, ears: .275, ...c.look };       // ears: how far from the middle the hands are when it covers them
-  c.look.cover = { side: 1, width: .33, skin: c.look.skin, ...c.look.cover };   // the arm it covers its eyes with: left (1) or right (-1), where the shoulder is, colours
+  for (const k in USUAL) usual(c[k], USUAL[k], k + '.');
+  for (const q of ['base', 'special']) if (c[q].body) usual({ ...c[q].body }, MOVES, q + '.body.');
+  usual(c.photo, { tint: 0x2f9fb0, turn: -.25 }, 'photo.'); // for the picture in the menu: colour of the clothes, which way it looks
+  // build makes the body, see bodies.js; special makes another one for while the special lasts. skin and ears are for when it
+  // covers its ears: ears is how far from the middle the hands are. cover is the arm it covers its eyes with: left (1) or right
+  // (-1), how far out the shoulder is, and its colours
+  usual(c.look, { build: null, special: null, skin: 0xeebb98, ears: .275, cover: {} }, 'look.');
+  usual(c.look.cover, { side: 1, width: .33, skin: c.look.skin, sleeve: undefined }, 'look.cover.');
+  if (!c.name || !c.look.build) throw Error('a character needs a name and look.build');
+  for (const k of [...Object.keys(c.own), ...c.timers]) if (k in state || k in BOT_SHEET) throw Error(`the game already uses the name ${k}, so own and timers need another one`);
   return c;
 }
 
@@ -82,10 +96,11 @@ function character(def) {
 //   source   () => the place that arrow points at, for things that hurt by themselves, like a cloud
 //   struck   (b) => what else happens to whoever is hit: a bot, or you when there is no b
 const CAUSES = new Map(), ODD = { code: '', name: 'something odd' };
-function damage(name, more) { const q = { code: idHere(name), name, ability: true, charge: true, blast: false, source: null, struck: null, ...more }; CAUSES.set(q.code, q); return q; }
+function damage(name, more) { const q = Object.assign(usual({ ...more }, { charge: true, blast: false, source: null, struck: null }, 'damage: '), { code: idHere(name), name, ability: true }); CAUSES.set(q.code, q); return q; }
 
 // Something the others must see too. const show = online('bang', (p, x, y, z) => …) says what their browsers do about it, p
 // being whoever it comes from; show(x, y, z) sends it, and show.as(b, x, y, z) sends it for a bot, and does it here as well.
+// What arrives is safe to use: numbers between -999 and 999 with two decimals, texts of 24 letters at most, 0 for what is missing.
 const SIGNALS = new Map(), short = v => typeof v === 'number' ? r2(v) : v;
 function online(name, f) { const id = idHere(name), show = (...a) => ev('b', id, ...a.map(short)); SIGNALS.set(id, f); show.as = (b, ...a) => botEv(b, 'b', id, ...a.map(short)); return show; }
 const idHere = name => content.folder.split('/').pop() + '/' + name;

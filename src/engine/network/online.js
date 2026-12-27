@@ -136,7 +136,7 @@ function onEvent(p, a) {
   if (T === 'x' && NET.dm) botCredit(a[2]);
   if (T === 's') { _na.set(n(3), n(4), n(5)); _nd.set(n(6), n(7), n(8)); if (_nd.lengthSq() > .1) ghostShot(GUNS[fromCode(GUNS, a[2])], _na.clone(), _nd.clone().normalize()); }
   else if (T === 'g' && !NET.dm) spawnThrow(a[2] ? 'smoke' : 'grenade', new THREE.Vector3(n(3), n(4), n(5)), new THREE.Vector3(n(6), n(7), n(8)).clampLength(0, 25), true);
-  else if (T === 'b') { const f = SIGNALS.get(a[2]); if (f) f(p, ...a.slice(3, 40).map(v => typeof v === 'number' ? num(v, -999, 999) : String(v).slice(0, 24))); }   // something of a character's, see online() in character-kit.js
+  else if (T === 'b') { const f = SIGNALS.get(a[2]), v = a.slice(3, 40).map(q => typeof q === 'number' ? num(q, -999, 999) : String(q).slice(0, 24)); if (f) { while (v.length < f.length - 1) v.push(0); f(p, ...v); } }   // something of a character's, see online() in character-kit.js
   else if (T === 'z' && NET.dm && a[2] === NET.me && state.safe <= 0 && state.dead <= 0) { state.stun = Math.max(state.stun, num(a[3], 0, 2)); sfx('stun'); }
   else if (T === 'd' && NET.coop && NET.isHost) {
     const e = enemies.find(q => q.id === a[2]); if (!e || e.dying) return;

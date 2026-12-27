@@ -10,7 +10,8 @@ function map(def) {
   if (!def.name || !def.build) throw Error('a map needs a name and build()');
   const V = def.view || { x0: 0, z0: 0, size: W }, mid = [V.x0 * CELL + V.size, V.z0 * CELL + V.size], back = V.size * .9;
   return shelve(MAPS, {
-    about: '',                                        // a few words under the name
+    name: '', about: '',                              // about: a few words under the name
+    build: null,                                      // makes the walls, the floors and whatever else you can stand on
     spawn: { x: V.x0 + V.size / 2 | 0, z: V.z0 + V.size / 2 | 0 }, y: 0, yaw: 0,   // where a match starts: cell, height, way you face
     view: V,                                          // the square drawn on the small map: first cell and how many
     near: V.size / 2,                                 // nobody comes back closer than this to an opponent
@@ -21,7 +22,7 @@ function map(def) {
     rays: true,                                       // light shafts: from the sun, from somewhere else [x, y, z], or none (false)
     sky: null, skyUniforms: {},                       // the picture in the sky, see sky.js; without one, a clear sky in the map's own colours
     rooms: [], roomColour: 0xffe2b8,                  // up to five real lamps { x, y, z, d: reach, i: strength, c: colour }; build() can fill the list
-    wet: false,                                       // puddles that mirror the world
+    wet: false, canal: 0,                             // puddles that mirror the world; the height of the water in a canal, for whoever is down there
     edge: '',                                         // beyond the edge: '' nothing to fall into, 'sea' or 'cliff'
     smoke: 1.1,                                       // how bright smoke is; more at night
     ambience: [['lowpass', 340, .6, .07, .11], ['bandpass', 900, .7, .012, .07]],   // noises in the background, see ambience() in audio.js

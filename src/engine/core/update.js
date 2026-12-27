@@ -37,7 +37,7 @@ function update(dt) {
   // movement
   const healing = state.healT > 0, moves = movesOf(state, hero.ch), rooted = () => mySpecial().rooted(state);
   // you run whenever you move forward; shooting, aiming, healing or crouching slows you down to a walk
-  state.shotT = mouseDown || pad.fire || state.clickT > 0 ? .3 : Math.max(0, (state.shotT || 0) - dt);
+  state.shotT = mouseDown || pad.fire || state.clickT > 0 ? .3 : Math.max(0, state.shotT - dt);
   const duck = (keys_.ShiftLeft || keys_.ShiftRight || keys_.KeyC || pad.duck) && moves.duck && state.dead <= 0 && !rooted() && (state.onGround || state.duck); state.duck = !!duck;
   const ahead = (keys_.KeyW || keys_.ArrowUp) && !(keys_.KeyS || keys_.ArrowDown) || pad.move.m > .7 && pad.move.y < -.35 * pad.move.m;
   const low = state.crouchLock || state.duck, sprint = ahead && state.zoom < 0.3 && !low && !healing && (state.shotT <= 0 || wp.melee) && !rooted();
@@ -93,7 +93,7 @@ function update(dt) {
   const wasUp = !state.onGround; state.onGround = player.vy === 0 && player.y <= gnd + 0.001; if (wasUp && state.onGround && state.airT > .2) sfx('land');
   // stay crouched while something low is overhead
   state.crouchLock = !freeAt(player.pos.x, player.pos.z, player.y + 0.02, player.y + BODY);
-  state.dip = (state.dip || .52) + ((state.crouchLock ? .8 : .52) - (state.dip || .52)) * Math.min(1, dt * 14);   // lower still under a low ceiling
+  state.dip += ((state.crouchLock ? .8 : .52) - state.dip) * Math.min(1, dt * 14);   // lower still under a low ceiling
   const crouched = state.crouchLock || state.duck; if (crouched !== state.wasLow) { state.wasLow = crouched; if (state.running) sfx('step', 1); }
   state.crouch += ((crouched ? 1 : 0) - state.crouch) * Math.min(1, dt * (crouched ? 14 : 10));
   // the view glides up steps instead of snapping
@@ -113,7 +113,7 @@ function update(dt) {
   state.zoom += (wantZoom - state.zoom) * Math.min(1, dt * 14);
   if (Math.abs(wantZoom - state.zoom) < 0.01) state.zoom = wantZoom;
   state.runFx += ((moving ? moves.fx || (sprint ? .55 : 0) : 0) - state.runFx) * Math.min(1, dt * 8);
-  const scoped = wp.zoom && state.zoom > 0.85, fov = BASE_FOV - (wp.zoom ? 50 : wp.ads || 0) * state.zoom + 7 * state.runFx;
+  const scoped = wp.zoom && state.zoom > 0.85, fov = BASE_FOV - (wp.zoom ? 50 : wp.ads) * state.zoom + 7 * state.runFx;
   let tag = ''; const says = mySpecial().tag();
   if (state.dead > 0) tag = ui.run.textContent;
   else if (state.stun > 0) tag = 'Stuck scrolling';
@@ -152,9 +152,9 @@ function update(dt) {
   const rl = state.reloading > 0 ? Math.sin(Math.min(1, (wp.reload - state.reloading) / wp.reload) * Math.PI) : 0;
   const sw = Math.max(state.switchT / 0.3, Math.min(1, state.warpT / .2)), th = Math.sin((state.throwAnim / 0.35) * Math.PI), hk = state.healT > 0 ? Math.sin(Math.min(1, (MED_TIME - state.healT) / MED_TIME) * Math.PI) : 0;
   model.visible = !scoped && state.dead <= 0 && !special;
-  model.position.set(b[0] + Math.sin(state.bob) * 0.012 - state.zoom * b[0], b[1] + (wp.ads ? state.zoom * (-b[1] - (wp.eye || .125)) : 0) + Math.abs(Math.cos(state.bob)) * 0.01 - rl * 0.18 - sw * 0.35 - th * 0.25 - hk * 0.32, b[2] + state.recoil * (wp.kick * 2 + 0.02));
+  model.position.set(b[0] + Math.sin(state.bob) * 0.012 - state.zoom * b[0], b[1] + (wp.ads ? state.zoom * (-b[1] - wp.eye) : 0) + Math.abs(Math.cos(state.bob)) * 0.01 - rl * 0.18 - sw * 0.35 - th * 0.25 - hk * 0.32, b[2] + state.recoil * (wp.kick * 2 + 0.02));
   model.rotation.set(state.recoil * wp.kick * 3 - rl * 0.6 - th * 0.4, 0, rl * 0.3);
-  state.stabT = Math.max(0, (state.stabT || 0) - dt);
+  state.stabT = Math.max(0, state.stabT - dt);
   if (wp.melee) { const t = 1 - state.stabT / STAB_T, on = state.stabT > 0, k = on ? t < .3 ? Math.sin(t / .3 * 1.571) : Math.cos((t - .3) / .7 * 1.571) : 0, s = state.side ? 1 : -1; const u = on ? (t - .5) * 2 : 0;   // one stab straight ahead, the next a cut from right to left
     model.rotation.y += .5; model.rotation.x += .42; model.rotation.z += .1;
     if (s < 0) { model.position.x -= k * .12; model.position.y += k * .05; model.position.z -= k * .16; model.rotation.y -= k * .3; model.rotation.x -= k * .22; } else if (on) { model.position.x -= k * (.13 + u * .2); model.position.y += k * (.08 - u * .05); model.position.z -= k * .06; model.rotation.y += k * (.2 + u * .6); model.rotation.x -= k * .15; model.rotation.z += k * .5; } }

@@ -20,10 +20,46 @@ const leftHand = ([x, y, z]) => {
 };
 // how it sits in the hands of your character, as the others see it
 const HELD = { size: 1.25, at: [-.12, 0, .2] };
-// what a weapon is like when its file doesn't say
+// Everything a weapon can say about itself, with what it gets when it says nothing. Only name, slot and model are needed.
+// Players have 100 health
 function weapon(def) {
-  const g = shelve(GUNS, { name: '?', slot: '', note: '', dmg: 20, head: 2, pellets: 1, fall: [100, 100, 1], mag: 1, reload: .01, rate: .2, auto: false, spread: 0, kick: .01, move: 1, pve: 1, unlock: Infinity, col: 0xffffff, base: [.2, -.2, -.42], muzzleZ: -.6, hands: [.13, null], held: HELD, reach: 90 }, def);
-  g.flare ??= g.pellets > 1 || g.zoom ? 1.7 : 1;   // how big the flash at the muzzle is
-  return g;
+  if (!def.name || !def.model) throw Error('a weapon needs a name and a model');
+  if (!['primary', 'secondary', 'knife'].includes(def.slot)) throw Error('slot must be primary, secondary or knife');
+  if (def.slot === 'knife' && GUNS.some(g => g.slot === 'knife')) throw Error('there is a knife already, and everybody carries that one');
+  return shelve(GUNS, {
+    name: '', slot: '', note: '',                     // slot: primary, secondary or knife. note: a few words beside the name
+    dmg: 20, head: 2, pellets: 1,                     // health lost for each bullet, how many times that in the head, how many bullets in one shot
+    fall: [100, 100, 1],                              // full damage up to so many metres, the least from so many, and how much is left there
+    mag: 1, reload: .01,                              // bullets in the magazine, seconds to put in another
+    rate: .2, auto: false,                            // seconds between two shots, and whether holding the button is enough
+    burst: 0, gap: 0,                                 // how many shots for one pull, and the seconds between them
+    spread: 0, kick: .01,                             // width of the cone the shots land in, one metre away; how hard it kicks
+    ads: 0, eye: .125, zoom: false,                   // aiming: how many degrees narrower the view gets, how high the eye is above the barrel; or a sniper's scope
+    spin: 0,                                          // seconds it needs before the first shot
+    pierce: 0,                                        // how many people one bullet goes through
+    twin: 0,                                          // one in each hand, this far from the middle
+    melee: 0,                                         // a blade that reaches this many metres; it has no bullets
+    rocket: false, radius: 0,                         // it fires rockets, which explode this many metres around
+    move: 1,                                          // how fast you go with it
+    pve: 1, unlock: Infinity,                         // for the waves of drones: how many times the damage, and the kills it takes to get it
+    // how it looks
+    model: null,                                      // g => adds its pieces to g, usually with solidGun()
+    hands: [.13, null],                               // where the right hand is along the barrel, and where the left one is; or a function that makes them; or none
+    base: [.2, -.2, -.42], muzzleZ: -.6,              // where you hold it, and where the barrel ends
+    held: HELD,                                       // and how the others see it
+    col: 0xffffff, flash: 0, glare: 0,                // colour of the trail its bullets leave and of the flash, and how bright that is
+    flare: def.pellets > 1 || def.zoom ? 1.7 : 1,     // how big the flash is
+    xhair: undefined,                                 // how wide the crosshair opens, if not as much as the spread
+    animate: null, screen: null,                      // (model, seconds) moves its pieces at every frame; (bullets) shows how many are left
+    photo: null, photoSize: 0,                        // for its picture: model => gets it ready; the least length in metres that fits
+    // how it sounds: how sharp the crack is, how deep the body and how long, how low the thump, how long the tail, how loud
+    snd: null, sound: null,                           // or a function that plays it, given how much this shot differs from the last
+    // a way of its own of shooting; the ones in src/parked/weapons do this
+    fire: null,                                       // weapon => in place of bullets. Answer 1 for a hit, 2 in the head
+    seen: null, reach: 90,                            // (from, to, direction, weapon) => how the others see a shot, up to so many metres
+    launched: null,                                   // (from, direction) => the same for something that flies by itself
+    step: null, clear: null,                          // (seconds) at every frame, for what is in the air; and tidying up when a match begins or ends
+    lens: null                                        // () => the points it bends the picture around, see post-processing.js
+  }, def);
 }
 

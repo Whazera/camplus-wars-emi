@@ -34,7 +34,7 @@ const botRows = () => BOT.mine && BOT.sims.size ? [...BOT.sims.values()].map(bot
 function botGone(id) { const p = NET.peers.get(id); if (!p) return; p.live = false; dropBody(p); NET.peers.delete(id); }
 function botClear() { for (const [id, p] of [...NET.peers]) if (p.bot) botGone(id); BOT.sims.clear(); BOT.mine = false; BOT.src = null; }
 function botMake(n, ch, lv, col, from) {
-  const b = { id: 'bot' + n, n, ch, lv, col, pos: { x: 60, z: 46 }, y: 0, vy: 0, ground: true, yaw: 0, pitch: 0, hp: 100, wp: 0, mag: 30, reT: 0, shots: 0, fireCd: 0, hold: 0, held: true, dead: .2 + Math.random(), safe: 0, stun: 0, deaf: 0, daz: 0, warpT: 0, dashT: 0, dashX: 0, dashZ: 0, tk: 0, spT: 0, shotsLeft: 0, shotCd: 0, spShots: 0, petHp: 0, cd: 1 + Math.random() * 3, charge: 0, k: 0, d: 0, meds: 2, quiet: 0, tgt: null, los: false, losT: 0, seeT: 0, path: null, pi: 0, thinkT: 0, stepT: 0, way: null, strafe: 1, strT: 0, stuck: 0, hit: new Map(), acc: new Map(), last: null, ...freshOwn(ch) };
+  const b = { ...botSheet(), id: 'bot' + n, n, ch, lv, col, dead: .2 + Math.random(), cd: 1 + Math.random() * 3, ...freshOwn(ch) };
   if (from) { Object.assign(b, { y: from.ny, yaw: from.nyaw, hp: from.hp, wp: from.wp, shots: Math.max(0, from.shots), dead: from.dead ? 1.5 : 0, spShots: Math.max(0, from.spShots), k: from.k, d: from.d }); b.pos.x = from.nx; b.pos.z = from.nz; }
   BOT.sims.set(b.id, b); return b;
 }
@@ -131,7 +131,7 @@ function botShoot(b, t, d, L) {
 function botStep(b, dt, mayPath) {
   const L = BOT_LV[b.lv], P = b.pos, c = CHARS[b.ch], A = c.bot, S = during(b.ch, b.spT > 0);
   if (b.dead > 0) { b.dead -= dt; if (b.dead <= 0) { if (NET.winT > 0) b.dead = .3; else botSpawn(b); } return; }
-  for (const k of ['safe', 'stun', 'cd', 'shotCd', 'warpT', 'deaf', 'daz', ...c.timers, ...(b.deaf > 0 ? [] : ['reT'])]) b[k] = Math.max(0, b[k] - dt); b.fireCd -= dt; b.quiet += dt; b.kn = Math.max(0, (b.kn || 0) - dt); b.kCd = Math.max(0, (b.kCd || 0) - dt);
+  for (const k of ['safe', 'stun', 'cd', 'shotCd', 'warpT', 'deaf', 'daz', ...c.timers, ...(b.deaf > 0 ? [] : ['reT'])]) b[k] = Math.max(0, b[k] - dt); b.fireCd -= dt; b.quiet += dt; b.kn = Math.max(0, b.kn - dt); b.kCd = Math.max(0, b.kCd - dt);
   // what its character makes of this moment: see is what it knows about it, busy whether something replaces its gun
   const rooted = S.rooted(b), armed = !!S.shoot && S.armed(b), see = { L, rooted }, busy = () => !!A.fight && (c.special.shots ? b.shotsLeft > 0 : armed);
   if (b.spT > 0) { b.spT -= dt; if (b.spT <= 0) { b.spT = b.shotsLeft = 0; b.hp = Math.min(100, b.hp); } } else b.charge = Math.min(100, b.charge + dt * 1.25);
@@ -180,7 +180,7 @@ function botStep(b, dt, mayPath) {
   const l = Math.hypot(mx, mz), x0 = P.x, z0 = P.z; if (b.dashT > 0) { b.dashT -= dt; moveEnt(P, b.y, b.dashX * 40 * dt, b.dashZ * 40 * dt, .35, 1.7); } else if (l > .05 && sp > 0) { const k = Math.min(1, l) * sp * dt / l; moveEnt(P, b.y, mx * k, mz * k, .35, 1.7); }
   if (l > .3 && sp > 0 && !t) { b.stuck = Math.hypot(P.x - x0, P.z - z0) < sp * dt * .25 ? b.stuck + dt : 0; if (b.stuck > .7) { b.stuck = 0; b.last = null; b.path = null; b.way = null; b.thinkT = 0; if (b.ground) { b.vy = 5.2; b.y += .01; b.ground = false; } const i = cellOf(P.x, P.z), ax = cc(i % W), az = cc(i / W | 0), h = surfaceAt(ax, az, b.y, STEP); if (Math.abs(h - b.y) < STEP && !blockedCirc(ax, az, h, .35, 1.7)) { P.x = ax; P.z = az; }   // step to the middle of the cell and look for another way
     if (mayPath) { botRoam(b); b.thinkT = 2; BOT.pathed = true; } } } else b.stuck = 0;
-  b.idle = b.los || b.stun > 0 || NET.winT > 0 || Math.hypot(P.x - (b.ix ?? 1e3), P.z - (b.iz ?? 1e3)) > 1.5 ? (b.ix = P.x, b.iz = P.z, 0) : (b.idle || 0) + dt; if (b.idle > 5) { b.idle = 0; botSpawn(b); return; }   // truly wedged: start again somewhere else
+  b.idle = b.los || b.stun > 0 || NET.winT > 0 || Math.hypot(P.x - b.ix, P.z - b.iz) > 1.5 ? (b.ix = P.x, b.iz = P.z, 0) : b.idle + dt; if (b.idle > 5) { b.idle = 0; botSpawn(b); return; }   // truly wedged: start again somewhere else
   const gnd = Math.max(-6, groundUnder(P.x, P.z, b.y, .3)); if (b.y > gnd + .001 || b.vy > 0) { b.vy = Math.max(-M.fall, b.vy - M.gravity * dt); let ny = b.y + b.vy * dt; if (b.vy > 0 && !freeAt(P.x, P.z, ny + .02, ny + 1.7)) { b.vy = 0; ny = b.y; } b.ground = ny <= gnd; if (b.ground) { ny = gnd; b.vy = 0; } b.y = ny; } else { b.y = gnd; b.vy = 0; b.ground = true; }
   if (b.y < edgeY() && overEdge()) { const q = ashore(P.x, P.z); splash(P.x, P.z); if (q) { P.x = q.x; P.z = q.z; b.y = q.y; b.vy = 0; b.path = b.way = null; b.thinkT = 0; } botHit(b.id, 40, GUNS[b.wp], ''); if (b.dead > 0) return; }
   if (loud(b.id).some(q => reaches(q, P.x, b.y, P.z)) && b.safe <= 0) b.deaf = .2;

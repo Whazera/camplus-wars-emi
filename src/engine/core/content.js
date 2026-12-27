@@ -5,16 +5,25 @@
 // players go out many times a second, so there it is a code: the number of its folder, counting all of them. Only people with
 // the same folders can play together (CONTENT, see online.js), so it means the same to everybody.
 const CHARS = [], GUNS = [], MAPS = [];
-const content = { folder: '', count: 0, lost: [] };
-// called once for every folder. One with a mistake in it is left out and the rest of the game starts without it
+const content = { folder: '', count: 0 };
+// called once for every folder. One with a mistake in it is left out, the menu says so, and the game starts without it
 function addFolder(folder, run) {
   content.folder = folder; content.count++;
-  try { run(); } catch (e) { content.lost.push(folder); console.error(`src/${folder} has a mistake and was left out of the game:`, e); for (const list of [CHARS, GUNS, MAPS]) for (const q of list.filter(q => q.folder === folder)) list.splice(list.indexOf(q), 1); }
+  try { run(); } catch (e) {
+    for (const list of [CHARS, GUNS, MAPS]) for (const q of list.filter(q => q.folder === folder)) list.splice(list.indexOf(q), 1);
+    console.error(`src/${folder} was left out of the game:`, e); const p = document.createElement('p'); p.className = 'lost'; p.textContent = `src/${folder} was left out: ${e.message}`; document.getElementById('card').prepend(p);
+  }
   content.folder = '';
 }
-function shelve(list, usual, def) { const q = Object.assign({ id: content.folder.split('/').pop(), folder: content.folder, code: content.count, order: 1e3 }, usual, def); list.push(q); return q; }
+// fills in whatever q doesn't say about itself. all is everything it could say, so any other word is a slip of the keyboard
+function usual(q, all, where = '') {
+  for (const k in q) if (!(k in all)) throw Error(`${where}${k} means nothing here. The words are: ${Object.keys(all).join(', ')}`);
+  for (const k in all) if (!(k in q)) q[k] = all[k];
+  return q;
+}
+function shelve(list, all, def) { const q = Object.assign(usual(def, { order: 1e3, ...all }), { id: content.folder.split('/').pop(), folder: content.folder, code: content.count }); list.push(q); return q; }
 // order says the place in the menus; without it an item goes at the end
-const sortShelf = list => list.sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1));
+function sortShelf(list) { if (!list.length) throw Error('The game needs at least one character, one map and the weapons'); return list.sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : 1)); }
 const placeOf = (list, id) => list.findIndex(q => q.id === id), fromCode = (list, code) => Math.max(0, list.findIndex(q => q.code === code));
 // what you chose last time. Versions up to 41 saved places on the list instead of ids
 function chosen(key, list, old) {

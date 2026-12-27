@@ -11,7 +11,7 @@ function puff(from) { if (!puffs.length) mist(); const c = puffs[next++ % puffs.
 neonWeapon({
   order: 11, name: 'Cryo Sprayer', note: 'Slows, then freezes',
   dmg: 3, mag: 100, reload: 2, rate: .05, auto: true,
-  kick: .0015, unlock: 22, reach: 8,
+  kick: .0015, xhair: .12, unlock: 22, reach: 8,
   col: 0x7fd4ff, flash: 0x9fdcff, glare: 1.2, base: [.22, -.24, -.42], muzzleZ: -.43,
   pieces: (g, accent, N) => {
     const ice = new THREE.MeshStandardMaterial({ color: 0xbfe6ff, emissive: 0x3aa0ff, emissiveIntensity: .35, roughness: .15 });

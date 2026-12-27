@@ -13,7 +13,7 @@ function release(k, from, dir, up, more) {   // the k-th of the six
 
 neonWeapon({
   order: 14, name: 'Seeker Swarm', note: 'Six rockets that hunt',
-  dmg: 45, mag: 3, reload: 2.2, rate: .8, kick: .04, unlock: 124,
+  dmg: 45, mag: 3, reload: 2.2, rate: .8, kick: .04, xhair: .05, unlock: 124,
   col: 0xff8a2c, flash: 0xffa040, base: [.26, -.25, -.44], muzzleZ: -.24,
   pieces: (g, accent, N) => {
     box(g, .2, .16, .36, 0, 0, 0, N.dark);

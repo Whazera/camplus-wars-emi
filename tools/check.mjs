@@ -14,7 +14,7 @@ const KNOWN = new Set(`undefined NaN Infinity isNaN isFinite parseInt parseFloat
   setTimeout clearTimeout setInterval clearInterval requestAnimationFrame cancelAnimationFrame requestIdleCallback queueMicrotask structuredClone atob btoa encodeURIComponent decodeURIComponent AudioContext THREE Peer`.split(/\s+/));
 
 export function check() {
-  const p = parts(), errors = [], place = line => { const [from, f] = p.where.findLast(q => q[0] <= line) || [1, 'the start of the game']; return `${f}:${line - from + 1}`; };
+  const p = parts({ tool: 'tools/photographer.js', templates: true }), errors = [], place = line => { const [from, f] = p.where.findLast(q => q[0] <= line) || [1, 'the start of the game']; return `${f}:${line - from + 1}`; };
   for (const [, f] of p.where) {
     const code = fs.readFileSync(path.join(ROOT, f), 'utf8');
     try { new vm.Script(`(() => {'use strict';${code}\n})`, { filename: f }); }

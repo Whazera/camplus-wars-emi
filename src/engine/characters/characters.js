@@ -10,10 +10,7 @@ const playing = c => hero.me === c, plays = (p, c) => CHARS[p.ch] === c;   // ar
 // the special of character ch if it is on, otherwise one that does nothing: so nobody has to ask first
 const NONE = usual({}, USUAL.special), during = (ch, on) => on ? CHARS[ch].special : NONE, mySpecial = () => during(hero.ch, state.spT > 0);
 const maxHp = () => mySpecial().maxHp, freeAmmo = () => mySpecial().freeAmmo, takes = (S, s) => typeof S.takes === 'function' ? S.takes(s) : S.takes;
-// How people move, until an ability says otherwise in its body: can they crouch; load, how fast they go instead of what their gun
-// allows; air, how much faster they are off the ground; run, a speed in metres a second that nothing slows down; how they jump and
-// fall; tall, metres added to the height of the eyes; sway, how much the view rocks; fx, how much it stretches while moving
-const MOVES = { duck: true, load: 0, air: 1, run: 0, jump: 5.2, gravity: 15, fall: 30, tall: 0, sway: 0, fx: 0 };
+// how somebody moves right now, see MOVES in character-kit.js
 function movesOf(s, ch) { const c = CHARS[ch], a = c.base.on(s) && c.base.body, b = s.spT > 0 && c.special.body; return a || b ? { ...MOVES, ...a, ...b } : MOVES; }
 // a character's own values, as they are at the start of a life
 function freshOwn(ch) { const c = CHARS[ch], o = { ...c.own }; for (const k of c.timers) o[k] = 0; return o; }

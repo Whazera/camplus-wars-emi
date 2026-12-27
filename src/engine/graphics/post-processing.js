@@ -6,7 +6,7 @@ const mir = { cam: new THREE.PerspectiveCamera(), rt: new THREE.WebGLRenderTarge
 U.tRef.value = mir.rt.texture; const NOMIRROR = [];   // what the mirror leaves out: water, rain, what you hold
 const _mRot = new THREE.Matrix4(), _mLook = new THREE.Vector3(), _mPl = new THREE.Plane(), _mCp = new THREE.Vector4(), _mQ = new THREE.Vector4(), _up = new THREE.Vector3(0, 1, 0), _mPt = new THREE.Vector3();
 function renderMirror() {
-  const h = camera.position.y < 0 ? MAPS[curMap].canal || 0 : 0, mc = mir.cam;   // canal: water below the street, a mirror of its own
+  const h = camera.position.y < 0 ? MAPS[curMap].canal : 0, mc = mir.cam;   // canal: water below the street, a mirror of its own
   if (!mirrorOn || !U.uWet.value || camera.position.y < h + .05) { U.uRefOn.value = 0; return; }
   U.uRefOn.value = h === 0 ? 1 : 0;
   camera.updateMatrixWorld(); _mRot.extractRotation(camera.matrixWorld);

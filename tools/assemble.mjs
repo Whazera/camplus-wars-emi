@@ -10,14 +10,14 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 // What players choose from. Every folder in src/weapons, src/maps and src/characters is found on its own: its name is the id,
 // the file named here says what it is, and any other .js file beside it belongs to it, as does a style.css for what it adds to
-// the page. Names beginning with _ are left out.
-export const KINDS = { weapons: 'weapon.js', maps: 'map.js', characters: 'character.js' };
-export function folders(kind) {
+// the page. The ones beginning with _ are templates to copy: they are checked, but never part of the game.
+const KINDS = { weapons: 'weapon.js', maps: 'map.js', characters: 'character.js' };
+function folders(kind, templates = false) {
   const dir = path.join(ROOT, 'src', kind), main = KINDS[kind], all = [];
   for (const d of fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }) : []) {
-    if (!d.isDirectory() || /^[_.]/.test(d.name)) continue;
+    if (!d.isDirectory() || d.name[0] === '.' || d.name[0] === '_' && !templates) continue;
     const folder = `${kind}/${d.name}`, files = fs.readdirSync(path.join(dir, d.name)).sort();
-    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(d.name)) throw Error(`src/${folder}: use only small letters, numbers and dashes in the name of the folder, for example ${d.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'my-idea'}`);
+    if (!/^_?[a-z0-9]+(-[a-z0-9]+)*$/.test(d.name)) throw Error(`src/${folder}: use only small letters, numbers and dashes in the name of the folder, for example ${d.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'my-idea'}`);
     if (!files.includes(main)) throw Error(`src/${folder} needs a file called ${main}`);
     // the main file goes last, so it can use what the others prepare
     const code = [...files.filter(f => f.endsWith('.js') && f !== main), main].map(f => `src/${folder}/${f}`), place = /\border:\s*([\d.]+)/.exec(read(code.at(-1)));
@@ -26,8 +26,9 @@ export function folders(kind) {
   return all.sort((a, b) => a.place - b.place || (a.folder < b.folder ? -1 : 1));
 }
 
+const everything = () => Object.keys(KINDS).flatMap(kind => folders(kind));
 // taken by tools/pictures.mjs
-const pictures = () => Object.fromEntries(Object.keys(KINDS).flatMap(folders).filter(q => q.picture).map(q => [q.folder, fs.readFileSync(path.join(ROOT, q.picture))]));
+const pictures = () => Object.fromEntries(everything().filter(q => q.picture).map(q => [q.folder, fs.readFileSync(path.join(ROOT, q.picture))]));
 
 // three.js with only the parts the game mentions as THREE.Something, about two thirds of the whole. A name that three.js
 // does not have stops the build here instead of failing in front of a player.
@@ -41,8 +42,9 @@ function three(game) {
   }).outputFiles[0].text;
 }
 
-// extra: code a tool adds to the game, which may need more of three.js than the game does
-export function parts(extra = '') {
+// tool: the file of a tool that runs inside the game, like the photographer; templates: whether to put those in as well.
+// Neither is ever published
+export function parts({ tool = '', templates = false } = {}) {
   const order = JSON.parse(read('src/engine/order.json'));
   const listed = new Set(order);
   for (const f of fs.readdirSync(path.join(ROOT, 'src/engine'), { recursive: true })) {
@@ -56,17 +58,18 @@ export function parts(extra = '') {
   const put = text => { code += text; line += text.split('\n').length - 1; }, file = f => { where.push([line, f]); const text = read(f); put(text.endsWith('\n') ? text : text + '\n'); return text; };
   for (const f of order) {
     if (f[0] !== '@') file('src/engine/' + f);
-    else for (const q of folders(f.slice(1))) { put(`addFolder('${q.folder}', () => {\n`); for (const c of q.code) content.update(q.folder + file(c)); put('});\n'); }
+    else for (const q of folders(f.slice(1), templates)) { put(`addFolder('${q.folder}', () => {\n`); for (const c of q.code) content.update(q.folder + file(c)); put('});\n'); }
   }
+  if (tool) file(tool);
   // two players can only meet if they have the same characters, weapons and maps: they compare this
   const game = `\n(() => {\n'use strict';\nconst CONTENT = '${content.digest('hex').slice(0, 6)}';\n${code}})();\n`;
   return {
     version: JSON.parse(read('version.json')),
     html: read('src/index.html'),
-    css: read('src/style.css') + Object.keys(KINDS).flatMap(folders).filter(q => q.style).map(q => `  /* ${q.folder} */\n${read(q.style)}`).join(''),
+    css: read('src/style.css') + everything().filter(q => q.style).map(q => `  /* ${q.folder} */\n${read(q.style)}`).join(''),
     font: fs.readFileSync(path.join(ROOT, 'src/assets/anybody.woff2')),
     pictures: pictures(),
-    three: three(game + extra),
+    three: three(game),
     peer: read('src/lib/peerjs.1.5.5.min.js'),
     game, where,   // where: at which line of the game each file begins
   };
