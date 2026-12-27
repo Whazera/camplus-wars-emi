@@ -1,5 +1,6 @@
 // Polenta cannon: lobbed blobs that burst and leave a sticky pool
 const cannonHit = damage('polenta cannon', { charge: false, blast: true });
+sparkMats.polenta = { color: hot(0xffb81e, 1.5) };
 const CANNON_GEO = (() => {
   const cy = (a, b, h, n = 14) => new THREE.CylinderGeometry(a, b, h, n), X = new THREE.BoxGeometry(1, 1, 1), S = new THREE.SphereGeometry(1, 12, 8), H = Math.PI / 2, z3 = [0, 0, 0], Cu = 0xd07a3c, Y = 0xffc52a, Wd = 0x8a5a30;
   return forge([[cy(.1, .1, .8), [0, .02, -.16], [H, 0, 0], 1, Cu, 0], [cy(.15, .105, .13), [0, .02, -.6], [-H, 0, 0], 1, Cu, 0], [cy(.125, .125, .03), [0, .02, -.655], [H, 0, 0], 1, Y, .9], [cy(.108, .108, .03), [0, .02, -.35], [H, 0, 0], 1, 0x7c4422, 0], [cy(.108, .108, .03), [0, .02, .02], [H, 0, 0], 1, 0x7c4422, 0],

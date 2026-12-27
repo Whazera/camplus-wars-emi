@@ -1,5 +1,5 @@
 // ================= Weapon kit =================
-// What the folders in src/weapons are made with. See "Adding a weapon" in GUIDE.md for what each number does.
+// What the folders in src/weapons are made with. GUIDA.md goes through it step by step ("Aggiungere un'arma").
 const BLACK = 0x23272c, STEEL = 0x59626b, SILVER = 0x9aa4ac, WOOD = 0x9c5429, WALNUT = 0x6e3818, GLOVE = 0x2a333b, KNUCKLE = 0x55646f;
 const steelMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .55, envMapIntensity: .75 });
 const gloveMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .45, metalness: .35 });

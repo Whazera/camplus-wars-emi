@@ -9,7 +9,8 @@ const LO = new Float32Array(N), RMP = new Int8Array(N), R0 = new Float32Array(N)
 const S1B = new Float32Array(N).fill(NaN), S1T = new Float32Array(N).fill(NaN);
 const S2B = new Float32Array(N).fill(NaN), S2T = new Float32Array(N).fill(NaN);
 const MLO = new Uint8Array(N), M1 = new Uint8Array(N), M2 = new Uint8Array(N), ZONE = new Uint8Array(N);
-const GMAT = new Uint8Array(N), T0 = new Uint32Array(N), T1 = new Uint32Array(N), T2 = new Uint32Array(N), CAP = new Float32Array(N);   // ground under props, and per-cell paint (0 = the material's own colour)
+const GMAT = new Uint8Array(N), T0 = new Uint32Array(N), T1 = new Uint32Array(N), T2 = new Uint32Array(N);   // ground under props, and per-cell paint (0 = the material's own colour)
+const CAP = new Float32Array(N);   // nobody can be higher than this in the cell: .1 makes a wall that can't be jumped over either. 0 for no limit
 const M = { ground: 0, tiles: 1, concrete: 2, brick: 3, metal: 4, container: 5, barrier: 6, crate: 7, roof: 8, grate: 9, canal: 10, stone: 11, pipe: 12, none: 13, sand: 14, lawn: 15, siding: 16, fence: 17, pave: 18, hedge: 19, deck: 20, shingleA: 21, shingleB: 22, panel: 23, floor: 24, apron: 25, snow: 26, rock: 27 };
 const ZN = { street: 0, plaza: 1, port: 2, hall: 3, flat: 4, scrub: 5, yard: 6, canal: 7, lot: 8, out: 9 };
 const NB4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];

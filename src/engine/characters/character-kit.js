@@ -1,5 +1,5 @@
 // ================= Character kit =================
-// What the folders in src/characters are made with. GUIDE.md goes through it step by step ("Adding a character").
+// What the folders in src/characters are made with. GUIDA.md goes through it step by step ("Aggiungere un personaggio").
 // A character only writes down what is particular about it. This is everything it can say, with what the game assumes when it
 // says nothing. s is whoever it is about, you (state) or a bot (b): both keep their values under the same names.
 const no = () => false, nothing = () => {};

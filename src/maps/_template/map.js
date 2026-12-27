@@ -20,8 +20,8 @@ function build() {
   // a floor of cells: from, to, what it is made of, colour, what kind of place it is. Where there is none, nobody can go
   const lay = (x0, z0, x1, z1, made, colour, kind) => rect(x0, z0, x1, z1, i => { LO[i] = 0; MLO[i] = GMAT[i] = made; T0[i] = colour; ZONE[i] = kind; });
   lay(20, 20, 39, 39, M.pave, 0xb8ab96, ZN.lot); lay(21, 34, 27, 38, M.lawn, 0xb8cf90, ZN.lot);
-  // a wall 3 metres high all around, too high to jump
-  rect(20, 20, 39, 39, (i, x, z) => { if (x > 20 && x < 39 && z > 20 && z < 39) return; LO[i] = 3; MLO[i] = M.panel; T0[i] = Cream; ZONE[i] = ZN.out; });
+  // a wall 3 metres high all around. CAP means that nobody can be above this height here: so not even an ogre jumps over it
+  rect(20, 20, 39, 39, (i, x, z) => { if (x > 20 && x < 39 && z > 20 && z < 39) return; LO[i] = 3; MLO[i] = M.panel; T0[i] = Cream; CAP[i] = .1; ZONE[i] = ZN.out; });
 
   // a house you can go through, with a flat roof you can stand on. wall(): along x or z, at which metre, from, to, how low it starts,
   // how high it is, its openings (from, to, 'd' a door or 'w' a window), the colour of the wall and of the frames

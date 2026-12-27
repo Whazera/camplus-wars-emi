@@ -1,5 +1,5 @@
 // ================= Map kit =================
-// How a map describes itself, and the pieces its folder can build with. GUIDE.md goes through it step by step ("Adding a map").
+// How a map describes itself, and the pieces its folder can build with. GUIDA.md goes through it step by step ("Aggiungere una mappa").
 
 // By day only lamps and the sun glow, or sunlit white walls would lay a haze over everything:
 // [how bright something must be to start glowing, how bright to glow fully]

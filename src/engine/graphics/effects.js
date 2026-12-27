@@ -1,6 +1,7 @@
 // ================= Pools =================
-// sparks: glowing streaks stretched along their flight, all in one draw call
-const sparkMats = { ice: { color: hot(0x9fe4ff, 2.4) }, arc: { color: hot(0x8ff6ff, 2) }, void: { color: hot(0xa050ff, 3) }, wall: { color: hot(0xffb050, 2) }, flesh: { color: hot(0xff2f5e, 1.9) }, fire: { color: hot(0xff7a20, 2) }, acid: { color: hot(0xd8ff3a, 2.6) }, polenta: { color: hot(0xffb81e, 1.5) } };
+// sparks: glowing streaks stretched along their flight, all in one draw call. A folder can add a colour of its own:
+// sparkMats.cheese = { color: hot(0xffd25a, 1.5) }, and then burst(p, 'cheese', 6)
+const sparkMats = { ice: { color: hot(0x9fe4ff, 2.4) }, arc: { color: hot(0x8ff6ff, 2) }, void: { color: hot(0xa050ff, 3) }, wall: { color: hot(0xffb050, 2) }, flesh: { color: hot(0xff2f5e, 1.9) }, fire: { color: hot(0xff7a20, 2) }, acid: { color: hot(0xd8ff3a, 2.6) } };
 const SPN = 900, sparks = [];
 const sparkMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }), SPN);
 sparkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); sparkMesh.setColorAt(0, new THREE.Color()); sparkMesh.frustumCulled = false; sparkMesh.count = 0; scene.add(sparkMesh);
@@ -10,7 +11,7 @@ function burst(p, kind, n, force = 6) {
   if (n > 1) n = Math.min(70, n * 3);
   for (let i = 0; i < n; i++) {
     const s = sparks[sparkIdx++ % sparks.length], a = Math.random() * 6.283, u = Math.random() * 1.6 - .6, r = Math.sqrt(Math.max(0, 1 - u * u)), f = force * (.25 + Math.random() * .75);
-    s.m.material = sparkMats[kind]; s.m.position.copy(p); s.m.visible = true;
+    s.m.material = sparkMats[kind] || sparkMats.wall; s.m.position.copy(p); s.m.visible = true;
     s.v.set(Math.cos(a) * r * f, u * f, Math.sin(a) * r * f); s.life = 0.3 + Math.random() * .45; s.g = 1; s.s = .5 + Math.random();
   }
 }
